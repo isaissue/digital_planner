@@ -1,0 +1,1689 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>電子手帳</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&family=Montserrat:wght@300;400;500;700;800&family=Courier+Prime:wght@400;700&family=Iansui&family=Indie+Flower&family=Patrick+Hand&family=LXGW+WenKai+TC:wght@400;700&family=Noto+Serif+TC:wght@500;700&family=Nunito:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calm stationery shop; the pages and stickers carry the colour.
+   IDEA: a personal planner (電子手帳) with a sticker desk and washi tape maker.
+   PICTURE: the planner page itself, large, editable in place.
+   COLOUR and TYPE: warm paper ground, ink brown, taro accent; Nunito UI, handwriting fonts on the page.
+   LAYOUT: two tabs; planner = tool panel + page; stacks below 960px */
+:root{color-scheme:light dark;--bg:light-dark(#F7F3EC,#1B1714);--card:light-dark(#FFFFFF,#26201B);--ink:light-dark(#2A211B,#F1E9DF);--muted:light-dark(#76685D,#B5A698);--line:light-dark(#E6DCCF,#3B3029);--brown:light-dark(#6B4226,#D9A877);--accent:light-dark(#7D5BA6,#B99DE2);--chip:light-dark(#EFE7DB,#30271F)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip}
+button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+h1,h2,h3{margin:0;line-height:1.15}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.top{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:12px max(3vw,14px);max-width:1440px;margin:0 auto}
+.top h1{font-size:26px;font-weight:800;color:var(--brown)}
+.top .badge{font-size:13px;color:var(--muted)}
+.tabs2{display:inline-flex;background:var(--chip);border-radius:14px;padding:4px;gap:2px;margin-inline-start:auto}
+.tabs2.lang{margin-inline-start:0}
+.tabs2.lang button{padding:6px 12px}
+.tabs2 button{border:0;background:none;min-height:40px;padding:6px 18px;border-radius:11px;font-weight:800}
+.tabs2 button[aria-pressed=true]{background:var(--card);box-shadow:0 1px 4px rgb(0 0 0/.14);color:var(--brown)}
+main{max-width:1440px;margin:0 auto;padding:4px max(3vw,14px) 40px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px}
+.btn{min-height:42px;padding:8px 16px;border-radius:12px;border:1px solid var(--line);background:var(--card);font-weight:700}
+.btn.primary{background:var(--brown);border-color:var(--brown);color:var(--bg)}
+.btn.small{min-height:34px;padding:5px 11px;font-size:14px}
+.btn:disabled{opacity:.5;cursor:default}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{min-height:34px;padding:5px 12px;border-radius:999px;border:1px solid var(--line);background:var(--chip);font-size:14px;font-weight:600;display:inline-flex;align-items:center;gap:6px}
+.chip[aria-pressed=true]{background:var(--brown);border-color:var(--brown);color:var(--bg)}
+.label{display:block;font-size:13px;font-weight:800;color:var(--muted);margin:0 0 6px}
+.hint{font-size:13px;color:var(--muted)}
+.field{margin:0 0 14px}
+input[type=text],input[type=number],input[type=date],input[type=month],select,textarea{width:100%;min-height:40px;padding:8px 10px;font-size:16px;border-radius:10px;border:1px solid var(--line);background:var(--card)}
+input[type=color]{width:44px;height:40px;padding:2px;border-radius:10px;border:1px solid var(--line);background:var(--card)}
+input[type=range]{width:100%;accent-color:var(--brown)}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+</style>
+<header class="top">
+  <h1>電子手帳</h1><span class="badge" id="mode">Loading…</span>
+  <div class="tabs2" role="group" aria-label="Sections"><button data-act="tab" data-tab="stickers" aria-pressed="true">Stickers</button><button data-act="tab" data-tab="planner" aria-pressed="false">Planner</button><button data-act="tab" data-tab="animation" aria-pressed="false">Animation</button></div>
+  <div class="tabs2 lang" role="group" aria-label="Language" data-notr><button data-act="lang" data-l="en" aria-pressed="true">EN</button><button data-act="lang" data-l="zh" aria-pressed="false">繁中</button></div>
+</header>
+
+<style>
+.desk{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:24px;align-items:start}
+@media(max-width:900px){.desk{grid-template-columns:minmax(0,1fr)}}
+.board{position:relative;aspect-ratio:3/2;border-radius:14px;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;box-shadow:0 8px 24px rgb(0 0 0/.12)}
+.board .stk{position:absolute;transform-origin:50% 50%;cursor:grab;-webkit-user-drag:none;user-select:none}
+.board .stk.sel{outline:2px dashed var(--accent);outline-offset:4px}
+.tray{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px}
+.tray .t{position:relative;background:var(--chip);border-radius:14px;padding:8px;display:grid;place-items:center;border:2px solid transparent}
+.tray .t[aria-pressed=true]{border-color:var(--accent)}
+.tray img{width:70px;height:70px;object-fit:contain}
+.tapes{display:grid;gap:10px}
+.tapes .tp{display:flex;align-items:center;gap:10px}
+.tapes canvas{height:34px;width:100%;flex:1;border-radius:2px}
+.checker{background:conic-gradient(#e9e4dc 25%,#fff 0 50%,#e9e4dc 0 75%,#fff 0) 0 0/20px 20px;border-radius:16px;display:grid;place-items:center;padding:12px;touch-action:none}
+.checker canvas{max-width:100%;max-height:50vh;display:block;cursor:crosshair}
+.page-head{display:flex;align-items:center;gap:10px;margin:4px 0 14px}
+.page-head h2{font-size:24px;flex:1}
+.icon{width:42px;height:42px;border-radius:12px;border:1px solid var(--line);background:var(--card);display:grid;place-items:center;font-size:20px}
+</style>
+<style>
+.anim{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:22px;align-items:start}
+@media(max-width:900px){.anim{grid-template-columns:minmax(0,1fr)}}
+.drawwrap{position:relative;aspect-ratio:1;border-radius:16px;overflow:hidden;box-shadow:0 8px 24px rgb(0 0 0/.12);background:conic-gradient(#efeae2 25%,#fff 0 50%,#efeae2 0 75%,#fff 0) 0 0/24px 24px;touch-action:none}
+.drawwrap canvas{position:absolute;inset:0;width:100%;height:100%;cursor:crosshair}
+.swatches{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.sw{width:32px;height:32px;border-radius:50%;border:2px solid var(--line);cursor:pointer}
+.sw[aria-pressed=true]{outline:3px solid var(--accent);outline-offset:2px}
+.prev{aspect-ratio:1;width:min(100%,320px);margin:0 auto;display:block;border-radius:14px;background:conic-gradient(#efeae2 25%,#fff 0 50%,#efeae2 0 75%,#fff 0) 0 0/20px 20px}
+.strip{display:flex;gap:6px;overflow-x:auto;padding:6px 0 10px}
+.strip figure{margin:0;flex:none;text-align:center;font-size:12px;color:var(--muted)}
+.strip canvas{width:64px;height:64px;border-radius:8px;border:1px solid var(--line);background:#fff;display:block}
+.lib{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:10px}
+.lib .it{background:var(--chip);border-radius:14px;padding:8px;display:grid;gap:6px;justify-items:center}
+.lib img{width:96px;height:96px;object-fit:contain;background:#fff;border-radius:10px}
+</style>
+<main id="app"><p class="hint">Opening your planner…</p></main>
+
+<style>
+.studio{display:grid;grid-template-columns:340px minmax(0,1fr);gap:20px;align-items:start}
+@media(max-width:960px){.studio{grid-template-columns:minmax(0,1fr)}.studio .panel{order:2}}
+.panel{position:sticky;top:10px;max-height:calc(100vh - 20px);overflow:auto;padding:0}
+@media(max-width:960px){.panel{position:static;max-height:none}}
+.ptabs{display:flex;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--card);z-index:2;border-radius:18px 18px 0 0}
+.ptabs button{flex:1;border:0;background:none;min-height:46px;font-weight:800;color:var(--muted);border-bottom:3px solid transparent}
+.ptabs button[aria-pressed=true]{color:var(--brown);border-color:var(--brown)}
+.pbody{padding:16px}
+.addgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-bottom:16px}
+.addgrid button{min-height:40px;border-radius:10px;border:1px solid var(--line);background:var(--chip);font-size:14px;font-weight:600;text-align:start;padding:6px 10px}
+.sect{font-size:15px;font-weight:800;margin:6px 0 8px}
+.layouts{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
+.layouts button{aspect-ratio:.72;border-radius:8px;border:2px solid var(--line);background:var(--card);padding:4px;display:grid}
+.layouts button[aria-pressed=true]{border-color:var(--brown)}
+.layouts svg{width:100%;height:100%}
+.pagesbar{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+.stage{display:grid;justify-items:center;padding:6px 0 30px;overflow:auto}
+#pageWrap{width:100%;display:grid;justify-items:center}
+#pageWrap.zoomed{justify-items:start}
+.seltools{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;min-height:36px;margin-bottom:10px}
+</style>
+
+<style>
+.pg{position:relative;box-shadow:0 10px 30px rgb(0 0 0/.18);overflow:hidden;touch-action:none;color:#3A3027;font-family:Nunito,'LXGW WenKai TC',sans-serif}
+.pg>canvas.bgc{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.guide{position:absolute;border:1.5px dashed rgb(125 91 166/.45);border-radius:4px;pointer-events:none}
+.exporting .guide,.exporting .noexp,.exporting .hdl{display:none!important}
+.exporting .el.sel{outline:none!important}
+.inkov{position:absolute;inset:0;width:100%;height:100%;z-index:9999;cursor:crosshair;touch-action:none}
+.drawbar{display:flex;gap:6px;flex-wrap:wrap;align-items:center;justify-content:center;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:8px 10px}
+.exporting [contenteditable]:empty::before{content:none}
+.el{position:absolute;transform-origin:50% 50%;line-height:1.3;cursor:move}
+.el.sel{outline:2px solid var(--accent);outline-offset:2px}
+.hdl{position:absolute;width:18px;height:18px;border-radius:50%;background:var(--accent);border:2px solid #fff;z-index:5;touch-action:none}
+.hdl.se{right:-11px;bottom:-11px;cursor:nwse-resize}
+.hdl.rot{left:50%;top:-30px;margin-left:-9px;cursor:grab}
+.hdl.mv{left:-17px;top:-17px;width:30px;height:30px;cursor:move;display:grid;place-items:center;box-shadow:0 2px 6px rgb(0 0 0/.25)}
+.hdl.mv svg{width:18px;height:18px;pointer-events:none}
+.el.sel::before{content:"";position:absolute;inset:-9px;z-index:-1;cursor:move}
+.el:hover:not(.sel){outline:1.5px dashed rgb(125 91 166/.5);outline-offset:2px}
+.el [contenteditable]{outline:none;cursor:text;border-radius:2px}
+.el [contenteditable]:focus{background:rgb(125 91 166/.12)}
+.el [contenteditable]:empty::before{content:attr(data-ph);color:rgb(58 48 39/.35)}
+.fill{width:100%;height:100%}
+.imgbox{width:100%;height:100%;background-repeat:no-repeat;background-position:center}
+.ttl{width:100%;height:100%;display:flex;align-items:center;white-space:nowrap;overflow:hidden}
+.calm{display:grid;grid-template-rows:auto auto minmax(0,1fr);height:100%}
+.calm .h{font-weight:800;font-size:1.25em;margin-bottom:.2em}
+.calm .wd,.calm .gr{display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}
+.calm .wd span{text-align:center;font-size:.8em;font-weight:700;opacity:.75;padding-bottom:.15em}
+.calm .gr{grid-auto-rows:minmax(0,1fr);border-top:1px solid currentColor;border-left:1px solid currentColor}
+.calm .gr span{border-right:1px solid currentColor;border-bottom:1px solid currentColor;padding:.15em .25em;font-size:.85em;overflow:hidden}
+.calm .gr span.out{opacity:.25}
+.calb{height:100%;display:grid;grid-template-rows:auto auto minmax(0,1fr);text-align:center;font-family:Montserrat,'Noto Sans TC','LXGW WenKai TC',sans-serif;font-weight:800}
+.calb .h{font-weight:var(--hw,800);font-size:1.9em;line-height:1.1;margin-bottom:.25em;letter-spacing:.01em}
+.calb .wd,.calb .gr{display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}
+.calb .wd span{font-size:.82em;letter-spacing:.04em;padding-bottom:.2em}
+.calb .gr{grid-auto-rows:minmax(0,1fr);align-items:center}
+.calb .gr span{font-size:1.3em;line-height:1}
+.calt{width:100%;height:100%;border-collapse:collapse;table-layout:fixed}
+.calt td,.calt th{border:1px solid currentColor;padding:0 .3em;font-size:.8em;overflow:hidden;white-space:nowrap}
+.calt th{text-align:start}
+.cald{height:100%;display:grid;place-items:center;text-align:center;border:1.5px solid currentColor;border-radius:.5em}
+.cald b{display:block;font-size:3.4em;line-height:1}
+.calw{display:grid;grid-template-rows:auto minmax(0,1fr);height:100%}
+.calw .gr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(4,minmax(0,1fr));gap:.5em}
+.calw .gr>div{border:1px solid currentColor;border-radius:.35em;padding:.25em .4em;overflow:hidden}
+.calw .gr>div>div{min-height:1.2em}
+.calw .gr b{font-size:.9em}
+.ntable{width:100%;height:100%;border-collapse:collapse;table-layout:fixed}
+.ntable td{border:1px solid currentColor;padding:0;vertical-align:top;overflow:hidden}
+.el .cell{display:block;width:100%;height:100%;min-height:1.3em;padding:.2em .35em;box-sizing:border-box;overflow:hidden;word-break:break-word}
+.calt td .cell{padding:0}
+.ntable tr:first-child td.hd{font-weight:800;background:rgb(0 0 0/.05)}
+.todo{display:grid;gap:.35em;align-content:start;height:100%}
+.todo .it{display:flex;gap:.45em;align-items:flex-start}
+.todo .it>span[contenteditable]{flex:1;min-height:1.3em}
+.cb{flex:none;width:1em;height:1em;border:1.5px solid currentColor;border-radius:.2em;margin-top:.15em;cursor:pointer;display:grid;place-items:center;font-size:1em;line-height:1}
+.todo .done span[contenteditable]{text-decoration:line-through;opacity:.55}
+.fld{display:flex;align-items:flex-end;gap:.4em;height:100%}
+.fld .v{flex:1;border-bottom:1px solid currentColor;min-height:1.3em}
+.stars{display:flex;align-items:center;gap:.4em;height:100%}
+.stars .s{cursor:pointer;font-size:1.25em;line-height:1}
+.choice{display:flex;align-items:center;gap:.6em;height:100%;flex-wrap:wrap}
+.opt{display:inline-flex;align-items:center;gap:.25em}
+.opt i{width:.95em;height:.95em;border:1.5px solid currentColor;border-radius:50%;cursor:pointer;display:inline-grid;place-items:center}
+.opt i.on::after{content:"";width:.5em;height:.5em;border-radius:50%;background:currentColor}
+.quote{height:100%;display:grid;align-content:center;padding:0 .6em;border-left:.25em solid currentColor;font-family:var(--ff,'Noto Serif TC',serif);font-style:italic}
+.quote .q{font-size:1.15em}
+.quote .a{font-size:.8em;opacity:.7;margin-top:.3em;font-style:normal}
+.rcpt{position:relative;height:100%;background:#fff;color:#2b2b2b;font-family:var(--ff,'Courier Prime',monospace);padding:1.1em .9em;box-shadow:0 2px 6px rgb(0 0 0/.12);display:grid;grid-template-rows:auto auto minmax(0,1fr) auto;gap:.2em}
+.rcpt canvas{position:absolute;left:0;width:100%;height:.6em}
+.rcpt .zt{top:-.3em}.rcpt .zb{bottom:-.3em}
+.rcpt .hd{text-align:center;font-weight:700;letter-spacing:.08em}
+.rcpt .dash{border-top:1.5px dashed #555;margin:.25em 0}
+.rcpt .ln{display:flex;gap:.4em}
+.rcpt .ln span:first-child{flex:1}
+.rcpt .ft{text-align:center;font-size:.85em}
+.pola{height:100%;background:#fff;padding:6% 6% 0;box-shadow:0 3px 10px rgb(0 0 0/.18);display:grid;grid-template-rows:minmax(0,1fr) 22%}
+.pola .ph{background:#E9E3DA center/cover no-repeat}
+.pola .cap{font-family:var(--ff,Caveat,'Iansui',cursive);font-size:1.5em;display:flex;align-items:center;justify-content:center}
+.pcard{height:100%;background:#FFFDF8;border:1px solid #d8cfc2;box-shadow:0 3px 10px rgb(0 0 0/.12);display:grid;grid-template-columns:1.2fr 1fr;gap:.8em;padding:.8em}
+.pcard .msg{border-right:1px solid #d8cfc2;padding-right:.8em;font-family:var(--ff,Caveat,'Iansui',cursive);font-size:1.3em;overflow:hidden;background:repeating-linear-gradient(transparent 0 1.45em,#e3d9cc 1.45em calc(1.45em + 1px))}
+.pcard .rt{display:grid;grid-template-rows:auto 1fr;gap:.5em}
+.pcard .stampbox{justify-self:end;width:3.2em;height:3.8em;border:1.5px dashed #b9ab98;display:grid;place-items:center;font-size:.6em;color:#b9ab98;background:center/cover no-repeat}
+.pcard .addr{display:grid;align-content:end;gap:.5em}
+.pcard .addr div{border-bottom:1px solid #b9ab98;min-height:1.3em;font-size:.9em}
+.tstamp{height:100%;border-radius:50%;border:.18em solid currentColor;display:grid;place-items:center;text-align:center;padding:.3em;box-shadow:inset 0 0 0 .2em transparent,inset 0 0 0 .32em currentColor;font-family:'Courier Prime',monospace;font-weight:700;opacity:.85}
+.tstamp .d{font-size:1.15em;border-top:.1em solid currentColor;border-bottom:.1em solid currentColor;padding:.1em .3em}
+.tstamp small{font-size:.7em;letter-spacing:.1em}
+.postit{height:100%;padding:.8em;box-shadow:0 4px 8px rgb(0 0 0/.15);font-family:var(--ff,Caveat,'Iansui',cursive);font-size:1.35em;overflow:hidden;position:relative}
+.postit::before{content:"";position:absolute;left:0;right:0;top:0;height:14%;background:rgb(0 0 0/.06)}
+.textbox{height:100%;overflow:hidden;white-space:pre-wrap}
+.sched{height:100%;display:grid;align-content:start;overflow:hidden}
+.sched .sr{display:grid;grid-template-columns:var(--tw,5em) 1.8em minmax(0,1fr);align-items:start}
+.sched .tm{white-space:pre-wrap;min-height:1.3em;letter-spacing:.02em}
+.sched .tx{white-space:pre-wrap;min-height:1.3em;padding-bottom:.9em}
+.sched .rail{position:relative;align-self:stretch}
+.sched .rail .ln{position:absolute;left:50%;top:0;bottom:0;width:.13em;margin-left:-.065em;border-radius:.1em}
+.sched .sr:first-child .rail .ln{top:.62em}
+.sched .sr:last-child .rail .ln{bottom:auto;height:.62em}
+.sched .sr:only-child .rail .ln{display:none}
+.sched .rail .dot{position:absolute;left:50%;top:.34em;width:.58em;height:.58em;margin-left:-.29em;border-radius:50%}
+</style>
+
+<style>
+.sheet{position:fixed;inset:0;background:rgb(0 0 0/.35);display:none;align-items:flex-end;justify-content:center;z-index:30}
+.sheet.open{display:flex}
+.sheet>div{background:var(--card);width:min(620px,100%);border-radius:20px 20px 0 0;padding:20px 20px calc(20px + env(safe-area-inset-bottom));max-height:90vh;overflow:auto}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:14px;z-index:40;display:none;max-width:90vw}
+</style>
+<style>
+.foot{max-width:1440px;margin:0 auto;padding:18px max(3vw,14px) 28px;border-top:1px solid var(--line);font-size:13px;color:var(--muted);text-align:center}
+.foot a{color:var(--brown);font-weight:700;text-decoration:none;overflow-wrap:anywhere}
+.foot a:hover{text-decoration:underline}
+</style>
+<footer class="foot"><div class="row" style="justify-content:center;margin-bottom:10px"><button class="btn small" data-act="backup">Back up data</button><button class="btn small" data-act="restore">Restore backup</button></div><span>Development log 1, by</span> <a href="https://github.com/isaissue" target="_blank" rel="noopener" data-notr>https://github.com/isaissue</a></footer>
+<input type="file" id="fRestore" accept="application/json,.json" hidden>
+<div class="sheet" id="sheet" role="dialog" aria-modal="true"><div id="sheetBody"></div></div>
+<div class="toast" id="toast" role="status"></div>
+<input type="file" id="fCam" accept="image/*" capture="environment" hidden>
+<input type="file" id="fGal" accept="image/*" hidden>
+<input type="file" id="fImg" accept="image/*" hidden>
+<input type="file" id="fPics" accept="image/*" multiple hidden>
+
+<script>
+/* Local storage layer for the standalone (GitHub Pages) build.
+   Provides the same small API the app uses inside Claude (db, assets, downloads, user),
+   backed by this browser's IndexedDB. Nothing leaves the device. */
+(() => {
+  const DB_NAME = 'dianzi-shouzhang', STORE = 'docs';
+  const dbp = new Promise((res, rej) => { const r = indexedDB.open(DB_NAME, 1); r.onupgradeneeded = () => r.result.createObjectStore(STORE); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
+  const req = r => new Promise((res, rej) => { r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
+  const done = t => new Promise((res, rej) => { t.oncomplete = res; t.onerror = () => rej(t.error); t.onabort = () => rej(t.error); });
+  async function put(path, val) { const db = await dbp, t = db.transaction(STORE, 'readwrite'); t.objectStore(STORE).put(val, path); await done(t); }
+  async function del(path) { const db = await dbp, t = db.transaction(STORE, 'readwrite'); t.objectStore(STORE).delete(path); await done(t); }
+  async function get(path) { const db = await dbp; return req(db.transaction(STORE).objectStore(STORE).get(path)); }
+  async function list(prefix) { const db = await dbp, st = db.transaction(STORE).objectStore(STORE), range = prefix ? IDBKeyRange.bound(prefix, prefix + '￿') : undefined; const [keys, vals] = await Promise.all([req(st.getAllKeys(range)), req(st.getAll(range))]); return keys.map((k, i) => [k, vals[i]]); }
+  const docSubs = new Map(), colSubs = new Map(), meta = {fromCache: false, hasPendingWrites: false};
+  const snapDoc = (path, v) => ({id: path.split('/').pop(), exists: v !== undefined, data: () => v === undefined ? undefined : structuredClone(v), metadata: meta});
+  const emitDoc = async (path, cb) => cb(snapDoc(path, await get(path)));
+  const emitCol = async (col, cb) => { const depth = col.split('/').length + 1; const docs = (await list(col + '/')).filter(([k]) => k.split('/').length === depth).map(([k, v]) => snapDoc(k, v)); cb({docs, size: docs.length, empty: !docs.length, docChanges: () => [], metadata: meta}); };
+  const notify = path => { for (const cb of docSubs.get(path) || []) emitDoc(path, cb); const col = path.split('/').slice(0, -1).join('/'); for (const cb of colSubs.get(col) || []) emitCol(col, cb); };
+  const sub = (map, key, cb) => { if (!map.has(key)) map.set(key, new Set()); map.get(key).add(cb); return () => map.get(key).delete(cb); };
+  const fail = (err, e) => err && err({code: 'unavailable', message: String(e && e.message || e)});
+  function docRef(path) {
+    return {id: path.split('/').pop(), path,
+      get: () => get(path).then(v => snapDoc(path, v)),
+      set: async data => { await put(path, structuredClone(data)); notify(path); },
+      update: async data => { const cur = await get(path); if (cur === undefined) throw {code: 'invalid_argument', message: 'Document does not exist'}; await put(path, {...cur, ...structuredClone(data)}); notify(path); },
+      delete: async () => { await del(path); notify(path); },
+      onSnapshot: (next, err) => { const un = sub(docSubs, path, next); emitDoc(path, next).catch(e => fail(err, e)); return un; },
+      collection: name => colRef(path + '/' + name)};
+  }
+  function colRef(path) {
+    return {path, doc: id => docRef(path + '/' + (id || crypto.randomUUID())),
+      add: async data => { const r = docRef(path + '/' + crypto.randomUUID()); await r.set(data); return r; },
+      get: () => new Promise(res => emitCol(path, res)),
+      onSnapshot: (next, err) => { const un = sub(colSubs, path, next); emitCol(path, next).catch(e => fail(err, e)); return un; }};
+  }
+  const toDataURL = blob => new Promise((res, rej) => { const fr = new FileReader(); fr.onload = () => res(fr.result); fr.onerror = () => rej(fr.error); fr.readAsDataURL(blob); });
+  const downloadBlob = (filename, data) => { const blob = data instanceof Blob ? data : new Blob([data]); const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = url; a.download = filename; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 5000); };
+  const caps = {
+    db: {doc: docRef, collection: colRef},
+    user: {id: async () => 'local', isOwner: async () => true, canEdit: async () => true, can: async () => true},
+    assets: {upload: async blob => ({id: null, url: await toDataURL(blob), sizeBytes: blob.size, contentType: blob.type}), delete: async () => {}, list: async () => ({assets: [], usage: {}})},
+    downloads: {save: async ({filename, data}) => { downloadBlob(filename, data); return {status: 'saved'}; }}
+  };
+  window.claude = {use: async name => caps[name] || null};
+  try { navigator.storage && navigator.storage.persist && navigator.storage.persist(); } catch (e) {}
+
+  // Backup and restore of everything saved in this browser.
+  window.plannerBackup = async () => {
+    const docs = await list('');
+    downloadBlob(`planner-backup-${new Date().toISOString().slice(0, 10)}.json`, new Blob([JSON.stringify({app: 'dianzi-shouzhang', version: 1, exportedAt: new Date().toISOString(), docs})], {type: 'application/json'}));
+  };
+  window.plannerRestore = async file => {
+    const data = JSON.parse(await file.text());
+    if (!data || data.app !== 'dianzi-shouzhang' || !Array.isArray(data.docs)) throw new Error('Not a planner backup file.');
+    const db = await dbp, t = db.transaction(STORE, 'readwrite'), st = t.objectStore(STORE);
+    for (const [k, v] of data.docs) st.put(v, k);
+    await done(t); location.reload();
+  };
+})();
+</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script>
+{
+// ================= helpers =================
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+const pad = n => String(n).padStart(2, '0');
+const dkey = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const parseKey = k => { const [y, m, d] = k.split('-').map(Number); return new Date(y, m - 1, d); };
+const uuid = () => (crypto.randomUUID ? crypto.randomUUID() : 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => { const r = Math.random() * 16 | 0; return (c === 'x' ? r : (r & 3 | 8)).toString(16); }));
+const todayKey = () => dkey(new Date());
+const makeCanvas = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
+const toBlob = (c, type = 'image/png', q) => new Promise(res => c.toBlob(res, type, q));
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+const loadImg = src => new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = src; });
+let toastT;
+function toast(m) { const t = $('#toast'); t.dataset.raw = m; t.textContent = tr(m); t.style.display = 'block'; clearTimeout(toastT); toastT = setTimeout(() => t.style.display = 'none', 3200); }
+const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+const WD = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+
+// ================= language (English / 繁體中文) =================
+let L = (() => { try { const v = localStorage.getItem('planner-lang'); if (v === 'en' || v === 'zh') return v; } catch (e) {} return /^zh/i.test(navigator.language || '') ? 'zh' : 'en'; })();
+const ZH = {
+  'Loading…': '載入中…', 'Saved privately to your account': '已私人儲存到你的帳戶', 'Preview: not saved': '預覽：不會儲存', 'Sections': '分頁', 'Language': '語言',
+  'Stickers': '貼紙', 'Planner': '手帳', 'Opening your planner…': '正在打開你的手帳…', 'Loading pages…': '正在載入頁面…', 'Back': '返回',
+  'Sticker board': '貼紙板', 'Board colour': '板面顏色', 'Background photo': '背景照片', 'Change background photo': '更換背景照片', 'Remove photo': '移除照片',
+  'Make a sticker from a photo, then tap it in your collection to put it on the board.': '先用照片製作貼紙，再在收藏中點選貼紙放到板上。',
+  'Rotate left': '向左轉', 'Rotate right': '向右轉', 'Smaller': '縮小', 'Bigger': '放大', 'Take off board': '從板上移除',
+  'Drag to move · pinch or twist (or scroll the mouse wheel) to resize and rotate · tap a sticker for more': '拖曳移動 · 雙指縮放或旋轉（或捲動滑鼠滾輪）· 點選貼紙查看更多',
+  'Save board image': '儲存貼紙板圖片', 'My stickers': '我的貼紙', 'New sticker': '新增貼紙', 'Sticker': '貼紙',
+  'Tap stickers to select them, then add them to the board or turn them into washi tape.': '點選貼紙，然後放到板上或製作成紙膠帶。',
+  'Add to board': '放到板上', 'Make washi tape': '製作紙膠帶', 'Delete': '刪除',
+  'No stickers yet. Snap or upload a photo and it becomes a die-cut sticker.': '還沒有貼紙。拍照或上傳照片，就會變成有白邊的貼紙。',
+  'My washi tapes': '我的紙膠帶', 'Washi tape': '紙膠帶', 'Delete tape': '刪除紙膠帶', 'Use them on planner pages: Planner → Add → Washi tape.': '可在手帳頁面使用：手帳 → 新增 → 紙膠帶。',
+  'Select stickers above and tap "Make washi tape" to design your own tape.': '在上方選取貼紙，再點「製作紙膠帶」設計你自己的紙膠帶。',
+  'Snap or upload anything (a drink, a flower, a ticket) and it becomes a die-cut sticker.': '拍下或上傳任何東西（飲品、花朵、票根），就會變成有白邊的貼紙。',
+  'Take photo': '拍照', 'Upload': '上傳', 'A plain background behind the object gives the cleanest cut-out.': '物件後面是素色背景時，去背效果最好。',
+  'Your sticker': '你的貼紙', 'Cut-out': '去背', 'Rounded photo': '圓角照片', 'Background removal:': '去背強度：', 'Brush:': '筆刷：', 'Erase': '擦除', 'Restore': '還原',
+  'Paint on the picture to erase leftover background or bring parts back. Moving the slider resets brush edits.': '在圖片上塗抹，可擦掉殘留背景或還原部分內容。移動滑桿會重設筆刷修改。',
+  'Retake': '重拍', 'Save sticker': '儲存貼紙', 'Making your sticker…': '正在製作貼紙…', 'Tape colour': '膠帶顏色', 'See-through': '透明度',
+  'Sticker size': '貼紙大小', 'Spacing': '間距', 'Tilt stickers alternately': '貼紙交替傾斜', 'Cancel': '取消', 'Save tape': '儲存紙膠帶',
+  '+ New page': '+ 新增頁面', 'Duplicate': '複製', 'Delete page': '刪除頁面', 'Save PNG': '儲存 PNG', 'Save PDF': '儲存 PDF', 'Zoom in': '放大', 'Zoom out': '縮小',
+  'Bring forward': '移到前面', 'Send back': '移到後面', 'Straighten': '轉正', 'Tap an element to select it · drag the ✥ handle or its edge to move · type straight onto the page': '點選元素 · 拖曳 ✥ 圓點或邊緣即可移動 · 可直接在頁面上打字', 'Drag to move': '拖曳移動',
+  'Page': '頁面', 'Add': '新增', 'Edit': '編輯', 'Page name': '頁面名稱', 'e.g. December, Café log': '例如：十二月、咖啡紀錄', 'Size': '尺寸', 'Custom': '自訂',
+  'Width (mm)': '寬度（毫米）', 'Height (mm)': '高度（毫米）', 'Swap portrait / landscape': '切換直向 / 橫向', 'Background': '背景', 'Paper colour': '紙張顏色', 'Pattern colour': '圖案顏色',
+  'Style': '樣式', 'Plain': '空白', 'Dots': '點點', 'Lines': '橫線', 'Straight lines': '直線', 'Rectangles (grid)': '方格', 'Space between dots:': '點的間距：', 'Space between lines:': '線的間距：',
+  'Layout': '版面', 'Whole page': '整頁', 'Two columns': '左右兩欄', 'Two rows': '上下兩列', 'Four equal parts': '四等分', 'Three boxes with space': '三個分隔方框', 'Big square in the centre': '中央大方格',
+  "Dashed guides show the parts. New elements are placed into the next part. Guides don't appear in exports.": '虛線標示各區塊，新元素會放進下一個區塊。匯出時不會顯示虛線。',
+  'Format': '格式', 'Title': '標題', 'Picture': '圖片', 'Text box': '文字框', 'Your stickers': '你的貼紙', 'Add sticker': '加入貼紙', 'Make stickers in the Stickers tab to place them here.': '先在「貼紙」分頁製作貼紙，才能放到這裡。',
+  'Calendar': '日曆', 'Month (squares)': '月曆（方格）', 'Month (row per day)': '月曆（每日一行）', 'Week (7 days)': '週曆（7 天）', 'Date only': '只顯示日期',
+  'Note': '筆記', 'Table': '表格', 'To-do list': '待辦清單', 'Field (Name: __)': '填空欄（姓名：__）', 'Star rating': '星級評分', 'Choice (○ / ○)': '選項（○ / ○）', 'Quote': '引言',
+  'Food receipt': '食物收據', 'Receipt': '發票', 'Design': '設計', 'Washi: dots': '紙膠帶：點點', 'Washi: stripes': '紙膠帶：間條', 'Washi: diagonal': '紙膠帶：斜條',
+  'Photo frame (Polaroid)': '相框（拍立得）', 'Postcard': '明信片', 'Timestamp': '時間戳記', 'Post-it': '便利貼', 'Border': '邊框',
+  'Month calendar': '月曆', 'Month table': '月曆表', 'Date': '日期', 'Week': '週曆', 'To do': '待辦', 'Field': '填空欄', 'Choice': '選項', 'Photo frame': '相框',
+  'Fill in dates automatically (untick to leave blank)': '自動填入日期（取消勾選則留白）', 'Month': '月份', 'Week starting': '週開始日', 'Ink': '墨色', 'Stars': '星星', 'Colour': '顏色', 'Tape': '膠帶', 'Pattern': '圖案',
+  'Rows': '列數', 'Columns': '欄數', 'Header row': '標題列', 'Number of items': '項目數量', 'Number of options': '選項數量', 'Number of lines': '行數',
+  'Type the label and options straight onto the page.': '直接在頁面上輸入標籤和選項。', 'Type straight onto the page.': '直接在頁面上打字。',
+  'Type item, amount and unit on the receipt, e.g. potato · 5 · g.': '在收據上輸入品項、數量和單位，例如：馬鈴薯 · 5 · g。',
+  'Font': '字型', 'WenKai': '霞鶩文楷', 'Serif': '宋體', 'Handwriting': '手寫體', 'Rounded': '圓體', 'Typewriter': '打字機', 'Align': '對齊', 'Left': '靠左', 'Centre': '置中', 'Right': '靠右',
+  'Stripes': '間條', 'Diagonal': '斜條', 'Choose photo': '選擇照片', 'Change photo': '更換照片', 'Choose stamp picture': '選擇郵票圖片', 'Change stamp picture': '更換郵票圖片',
+  'Small text (e.g. 15:30, London)': '小字（例如：15:30、倫敦）', 'Thickness (mm)': '粗細（毫米）', 'Rounded corners': '圓角', 'Solid': '實線', 'Dashed': '虛線', 'Dotted': '點線', 'Double': '雙線',
+  'Text size:': '字體大小：', 'Notes': '備註', 'STAMP': '郵票', 'Edit → choose photo': '編輯 → 選擇照片',
+  'Title': '標題', 'To do (Enter adds a new line)': '待辦（按 Enter 新增一行）', 'Label': '標籤', 'Option': '選項', 'Your quote': '你的引言', 'author': '作者', 'Write here…': '在這裡書寫…',
+  'item': '品項', 'Dear…': '親愛的…', 'Note…': '筆記…', 'caption': '說明', 'DATE': '日期', 'POST': '郵戳', 'Month ________': '______ 月', 'Week ________': '______ 週', 'date': '日期', 'RECEIPT': '發票',
+  'Delete this page?': '刪除這一頁？', 'Everything on it is removed.': '頁面上的所有內容都會被移除。', 'Delete this washi tape?': '刪除這條紙膠帶？', 'Pages that use it will show an empty strip.': '使用它的頁面會顯示空白膠帶。',
+  'They are removed from your collection and the board. Planner pages that use them will show an empty space.': '貼紙會從收藏和貼紙板中移除，使用它們的手帳頁面會顯示空白。',
+  'Your planner is taking a while to load…': '你的手帳需要多一點時間載入…', 'Could not read that image.': '無法讀取這張圖片。',
+  "Couldn't separate the subject from the background, so it's a rounded photo. Try Cut-out with the brush.": '無法把主體和背景分開，所以先做成圓角照片。可以試試「去背」加筆刷。',
+  'Sticker saved and placed on your board.': '貼紙已儲存並放到貼紙板上。', 'Washi tape saved.': '紙膠帶已儲存。', 'Page duplicated.': '已複製頁面。',
+  'Downloads are not available in this view. Open the published page to save files.': '這個畫面無法下載檔案，請打開已發佈的頁面儲存。',
+  'The export library did not load. Check your connection and try again.': '匯出工具未能載入，請檢查網路後再試。', 'The PDF library did not load. Check your connection and try again.': 'PDF 工具未能載入，請檢查網路後再試。',
+  'This page is too large to save: remove a few elements.': '這一頁太大無法儲存，請移除部分元素。', 'Your storage is full: delete some images first.': '儲存空間已滿，請先刪除一些圖片。', 'Something went wrong.': '發生錯誤。',
+  'Saving…': '儲存中…', 'Making PDF…': '正在製作 PDF…', 'Square': '正方形', '＋ Add picture': '＋ 加入圖片', 'You can choose several photos, drag them onto the page, or paste one.': '可一次選擇多張照片，也可以把照片拖到頁面上，或直接貼上。',
+  'My pictures': '我的圖片', 'Add this picture': '加入這張圖片', 'Adding pictures…': '正在加入圖片…', 'Adding picture…': '正在加入圖片…', 'Picture added.': '已加入圖片。', 'Time schedule': '行程時間表', 'Activity': '活動內容', 'Number of rows': '行數', 'Time column width': '時間欄寬度', 'Line colour': '線條顏色', 'Month (bold, no lines)': '月曆（粗體無格線）', 'Month calendar (no lines)': '無格線月曆', 'Month (regular, no lines)': '月曆（無格線，非粗體）', 'Weight': '字重', 'Saved in this browser': '已儲存在此瀏覽器', 'Back up data': '備份資料', 'Restore backup': '還原備份', 'Not a planner backup file.': '這不是手帳的備份檔。', 'Restore this backup? It adds the saved stickers, pages and animations to this browser.': '要還原這個備份嗎？備份中的貼紙、頁面和動畫會加入此瀏覽器。', 'Development log 1, by': '開發日誌 1，作者：', '✎ Draw': '✎ 手繪', '✎ Hand-draw': '✎ 手繪', 'Highlighter': '螢光筆', 'Thickness': '粗細', 'Done': '完成', 'Drawing': '手繪', 'Recolour the whole drawing': '整個手繪改色',
+  'Drag the corner to resize; the lines keep their shape.': '拖曳角落即可調整大小，線條形狀不變。', 'Animation': '動畫', 'Draw': '繪圖', 'Undo': '復原', 'Clear': '清除', 'Drawing area': '繪圖區', 'Pen': '畫筆', 'Eraser': '橡皮擦', 'Custom colour': '自訂顏色',
+  'Brush size:': '筆刷大小：', 'Background:': '背景：', 'Transparent': '透明', 'White': '白色', 'Cream': '米色', 'Draw a word, a doodle or an icon. Everything is redrawn into each frame automatically.': '畫一個字、塗鴉或圖示，系統會自動把它重繪到每一格。',
+  'Motion': '動態', 'Rotate step': '逐格旋轉', 'Spin around': '整圈旋轉', 'Swing': '搖擺', 'Wiggle (hand-drawn)': '抖動（手繪感）', 'Bounce': '彈跳', 'Float': '漂浮',
+  'Degrees per frame:': '每格角度：', 'Swing angle:': '搖擺角度：', 'Wiggle strength:': '抖動強度：', 'Bounce height:': '彈跳高度：', 'Float distance:': '漂浮距離：', 'Frames:': '格數：', 'Speed:': '速度：', 'Animation preview': '動畫預覽', 'Frames': '影格',
+  'Save animation': '儲存動畫', 'Save changes': '儲存變更', 'Download GIF': '下載 GIF', 'Add to planner page': '加到手帳頁面', 'New drawing': '新的繪圖', 'My animations': '我的動畫', 'Use': '使用', 'Delete animation': '刪除動畫', 'Add animation': '加入動畫',
+  'Saved animations appear here. You can also add them from Planner → Add.': '儲存的動畫會顯示在這裡，也可以在「手帳 → 新增」中加入。', 'Clear the drawing?': '清除繪圖？', 'This removes everything you have drawn on the canvas.': '畫布上的所有內容都會被移除。',
+  'Animation saved.': '動畫已儲存。', 'Animation added to the page.': '已把動畫加到頁面。', 'Delete this animation?': '刪除這個動畫？', 'Handwriting (Chinese)': '手寫體（中文 芫荽）', 'Handwriting (script)': '手寫體（英文草寫）', 'Handwriting (print)': '手寫體（英文正楷）', 'Handwriting (marker)': '手寫體（麥克筆）', 'Default': '預設', 'Fill background': '填滿背景', 'Fill colour': '填色', 'Fill strength': '填色濃度', 'Custom fill colour': '自訂填色', 'The box fits the text. Drag the corner dot or change the text size to make it bigger.': '方框會貼合文字。拖曳角落圓點或調整字體大小即可放大。', 'Height follows the content.': '高度會隨內容調整。', 'Converting HEIC photo…': '正在轉換 HEIC 照片…',
+  'The HEIC converter could not load. Check your connection and try again.': 'HEIC 轉換工具未能載入，請檢查網路後再試。',  'Bold': '粗體', 'Regular': '標準', 'Light': '細體', 'Week starts on': '一週開始於', 'Sunday': '星期日', 'Monday': '星期一', 'Show year': '顯示年份',
+  'Enter adds a new row · Shift+Enter starts a new line in the same row.': '按 Enter 新增一行 · Shift+Enter 在同一行內換行。'
+};
+const ZH_PATTERNS = [
+  [/^Delete (\d+) stickers?\?$/, '刪除 $1 張貼紙？'], [/^My washi (\d+)$/, '我的紙膠帶 $1'], [/^This HEIC photo could not be converted \((.*)\)\. Try exporting it as JPEG first\.$/, '無法轉換這張 HEIC 照片（$1），請先匯出成 JPEG 再試。'], [/^Could not add the picture: This HEIC photo could not be converted \((.*)\)\. Try exporting it as JPEG first\.$/, '無法加入圖片：無法轉換這張 HEIC 照片（$1），請先匯出成 JPEG 再試。'], [/^Added (\d+) pictures\.$/, '已加入 $1 張圖片。'], [/^Saved (.+)$/, '已儲存 $1'],
+  [/^Could not save the board: (.*)$/, '無法儲存貼紙板：$1'], [/^Could not save the page: (.*)$/, '無法儲存此頁：$1'], [/^Could not save: (.*)$/, '無法儲存：$1'],
+  [/^Could not add the picture: (.*)$/, '無法加入圖片：$1'], [/^Could not add the picture: The HEIC converter could not load\. Check your connection and try again\.$/, '無法加入圖片：HEIC 轉換工具未能載入，請檢查網路後再試。'], [/^Could not reach your saved planner \((.*)\)\.$/, '無法連線到你儲存的手帳（$1）。']];
+function tr(text) {
+  if (L !== 'zh' || !text) return text;
+  const core = text.trim(); if (!core) return text;
+  let out = ZH[core];
+  if (out === undefined) for (const [re, rp] of ZH_PATTERNS) if (re.test(core)) { out = core.replace(re, rp); break; }
+  return out === undefined ? text : text.replace(core, out);
+}
+const TR_ATTRS = ['aria-label', 'title', 'placeholder', 'data-ph'];
+function localize(root) {
+  if (L !== 'zh' || !root) return;
+  if (root.nodeType === 3) { const p = root.parentElement; if (p && !p.closest('[contenteditable],[data-notr],script,style,textarea')) { const v = tr(root.nodeValue); if (v !== root.nodeValue) root.nodeValue = v; } return; }
+  if (root.nodeType !== 1 || root.closest('[data-notr],script,style')) return;
+  const els = [root, ...root.querySelectorAll('*')];
+  for (const el of els) { if (el.closest('[data-notr]')) continue; for (const a of TR_ATTRS) if (el.hasAttribute(a)) { const v = tr(el.getAttribute(a)); if (v !== el.getAttribute(a)) el.setAttribute(a, v); } }
+  const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT); let n; const list = [];
+  while ((n = w.nextNode())) list.push(n);
+  for (const t of list) localize(t);
+}
+new MutationObserver(ms => { if (L !== 'zh') return; for (const m of ms) for (const n of m.addedNodes) localize(n); }).observe(document.body, {childList: true, subtree: true});
+function setLang(l) {
+  L = l; try { localStorage.setItem('planner-lang', l); } catch (e) {}
+  document.documentElement.lang = l === 'zh' ? 'zh-Hant' : 'en';
+  document.querySelectorAll('[data-act=lang]').forEach(b => b.setAttribute('aria-pressed', b.dataset.l === l));
+  const t = $('#toast'); if (t.dataset.raw) t.textContent = tr(t.dataset.raw);
+  render();
+}
+
+// ================= state =================
+const S = {mode: 'loading', db: null, assets: null, downloads: null, base: null, boardRef: null,
+  tab: 'stickers', view: 'desk', stickers: [], board: {bg: '#FFF8EE', items: []}, boardSel: null, traySel: [],
+  pages: [], pageId: null, sel: null, zoom: 1, anims: [], draw: null,
+  anim: {strokes: [], color: '#3A3027', size: 10, tool: 'pen', motion: 'rotate', step: 10, frames: 8, fps: 8, bg: '', editingId: null}, ptab: 'page', cap: null, dragging: false, pendingRender: false};
+const curPage = () => S.pages.find(p => p.id === S.pageId) || S.pages[0];
+const stickerById = id => S.stickers.find(s => s.id === id);
+
+// ================= storage (private db + assets when published; memory in preview) =================
+const chains = {};
+const chainWrite = (key, fn) => { const p = (chains[key] || Promise.resolve()).then(fn, fn); chains[key] = p.catch(() => {}); return p; };
+async function uploadImage(blob) {
+  if (S.mode === 'live') { const a = await S.assets.upload(blob); return {id: a.id, url: a.url || '/_blob/' + a.id}; }
+  return {id: null, url: URL.createObjectURL(blob)};
+}
+async function saveSticker(s) {
+  const i = S.stickers.findIndex(x => x.id === s.id); if (i >= 0) S.stickers[i] = s; else S.stickers.push(s);
+  if (S.mode === 'live') await chainWrite('st' + s.id, () => S.base.collection('stickers').doc(s.id).set(structuredClone(s)));
+}
+async function deleteSticker(s) {
+  S.stickers = S.stickers.filter(x => x.id !== s.id);
+  if (S.mode === 'live') { await chainWrite('st' + s.id, () => S.base.collection('stickers').doc(s.id).delete()); if (s.assetId) S.assets.delete(s.assetId).catch(() => {}); }
+}
+let boardT;
+function saveBoard() {
+  clearTimeout(boardT);
+  boardT = setTimeout(() => { if (S.mode === 'live') chainWrite('board', () => S.boardRef.set(structuredClone(S.board))).catch(e => toast('Could not save the board: ' + (e.code || e.message))); }, 400);
+}
+const pageTimers = {};
+function savePage(p, now) {
+  p.updatedAt = new Date().toISOString();
+  clearTimeout(pageTimers[p.id]);
+  const go = () => { if (S.mode === 'live') return chainWrite('pg' + p.id, () => S.base.collection('pages').doc(p.id).set(structuredClone(p))).catch(e => toast(e && e.code === 'invalid_argument' ? 'This page is too large to save: remove a few elements.' : 'Could not save the page: ' + (e.code || e.message))); };
+  if (now) return go();
+  pageTimers[p.id] = setTimeout(go, 600);
+}
+async function saveAnimDoc(a) {
+  const i = S.anims.findIndex(x => x.id === a.id); if (i >= 0) S.anims[i] = a; else S.anims.push(a);
+  if (S.mode === 'live') await chainWrite('an' + a.id, () => S.base.collection('anims').doc(a.id).set(structuredClone(a)));
+}
+async function deleteAnimDoc(a) {
+  S.anims = S.anims.filter(x => x.id !== a.id);
+  if (S.mode === 'live') { await chainWrite('an' + a.id, () => S.base.collection('anims').doc(a.id).delete()); if (a.gifId) S.assets.delete(a.gifId).catch(() => {}); }
+}
+async function deletePage(p) {
+  S.pages = S.pages.filter(x => x.id !== p.id);
+  if (S.mode === 'live') await chainWrite('pg' + p.id, () => S.base.collection('pages').doc(p.id).delete());
+}
+
+async function initStore() {
+  let c = window.claude;
+  for (let i = 0; i < 15 && !(c && c.use); i++) { await new Promise(r => setTimeout(r, 100)); c = window.claude; }
+  try {
+    if (!c || !c.use) throw new Error('no runtime');
+    const [db, user, assets, downloads] = await Promise.all(['db', 'user', 'assets', 'downloads'].map(n => c.use(n).catch(() => null)));
+    S.downloads = downloads;
+    const uid = user ? await user.id() : null;
+    if (!db || !uid || !assets) throw new Error('not granted');
+    S.db = db; S.assets = assets; S.mode = 'live';
+    S.base = db.doc(`data/users/${uid}/profile`);
+    S.boardRef = db.doc(`data/users/${uid}/board`);
+    const timer = setTimeout(() => toast('Your planner is taking a while to load…'), 10000);
+    const fail = e => { clearTimeout(timer); toast('Could not reach your saved planner (' + (e && e.code || 'error') + ').'); };
+    let pagesLoaded = false;
+    S.base.collection('stickers').onSnapshot(q => { clearTimeout(timer); S.stickers = q.docs.map(d => ({...structuredClone(d.data()), id: d.id})); schedule(); }, fail);
+    S.base.collection('anims').onSnapshot(q => { S.anims = q.docs.map(d => ({...structuredClone(d.data()), id: d.id})); if (S.tab === 'animation' && !animDrawing) schedule(); }, fail);
+    S.boardRef.onSnapshot(s => { if (s.exists && !S.dragging) S.board = {bg: '#FFF8EE', bgUrl: null, bgId: null, items: [], ...structuredClone(s.data())}; schedule(); }, fail);
+    S.base.collection('pages').onSnapshot(q => {
+      clearTimeout(timer);
+      const incoming = q.docs.map(d => ({...structuredClone(d.data()), id: d.id})).sort((a, b) => (a.order || 0) - (b.order || 0));
+      // keep local copies of pages with unsaved edits
+      S.pages = incoming.map(p => pageTimers[p.id] && S.pages.find(x => x.id === p.id) || p);
+      for (const lp of S.pages.slice()) if (!S.pages.includes(lp)) S.pages.push(lp);
+      if (!pagesLoaded && !q.metadata.fromCache) { pagesLoaded = true; if (!S.pages.length) { const p = newPage(); S.pages = [p]; savePage(p, true); } }
+      if (!S.pageId || !S.pages.some(p => p.id === S.pageId)) S.pageId = S.pages[0] && S.pages[0].id;
+      schedule();
+    }, fail);
+  } catch (e) { S.mode = 'preview'; }
+  if (S.mode === 'preview') { S.pages = [newPage()]; S.pageId = S.pages[0].id; }
+  render();
+}
+function schedule() {
+  if (S.dragging) { S.pendingRender = true; return; }
+  const a = document.activeElement;
+  if (a && (a.isContentEditable || a.closest && a.closest('#panel') && /INPUT|TEXTAREA|SELECT/.test(a.tagName))) { S.pendingRender = true; return; }
+  if (S.view === 'capture' || $('#sheet').classList.contains('open')) return;
+  render();
+}
+document.addEventListener('focusout', () => setTimeout(() => { if (S.pendingRender && !S.dragging) { const a = document.activeElement; if (!(a && a.isContentEditable)) { S.pendingRender = false; render(); } } }, 50));
+
+// ================= sticker cut-out (on-device) =================
+// HEIC (iPhone photos): Safari decodes it natively; other browsers convert it to JPEG on this device.
+const isHeic = f => /\.(heic|heif)$/i.test(f.name || '') || /image\/hei[cf]/i.test(f.type || '');
+async function sniffHeic(f) { try { const b = new Uint8Array(await f.slice(4, 12).arrayBuffer()); return /^ftyp(heic|heix|hevc|hevx|heim|heis|mif1|msf1)/.test(String.fromCharCode(...b)); } catch { return false; } }
+let heicP = null;
+function loadHeicLib() {
+  if (window.heic2any) return Promise.resolve();
+  if (!heicP) heicP = new Promise((res, rej) => { const sc = document.createElement('script'); sc.src = 'https://cdn.jsdelivr.net/npm/heic2any@0.0.4/dist/heic2any.min.js'; sc.onload = res; sc.onerror = () => { heicP = null; sc.remove(); rej(new Error('The HEIC converter could not load. Check your connection and try again.')); }; document.head.appendChild(sc); });
+  return heicP;
+}
+async function nativeDecodes(file) {
+  const url = URL.createObjectURL(file);
+  try { const i = new Image(); i.src = url; await i.decode(); return i.naturalWidth > 0; } catch (e) { return false; } finally { URL.revokeObjectURL(url); }
+}
+async function decodableFile(file) {
+  if (!isHeic(file) && !(await sniffHeic(file))) return file;
+  if (await nativeDecodes(file)) return file; // Safari, and photos that are really JPEG
+  toast('Converting HEIC photo…');
+  await loadHeicLib();
+  try { const out = await window.heic2any({blob: file, toType: 'image/jpeg', quality: .92}); return Array.isArray(out) ? out[0] : out; }
+  catch (e) { throw new Error('This HEIC photo could not be converted (' + String(e && (e.message || e.code) || e || 'unknown error').slice(0, 80) + '). Try exporting it as JPEG first.'); }
+}
+async function loadPhoto(file) {
+  file = await decodableFile(file);
+  const url = URL.createObjectURL(file); const img = new Image(); img.src = url; await img.decode();
+  const sc = Math.min(1, 900 / Math.max(img.naturalWidth, img.naturalHeight));
+  const c = makeCanvas(Math.round(img.naturalWidth * sc), Math.round(img.naturalHeight * sc));
+  c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url);
+  return c;
+}
+// Flood-fill the background from the photo's edges by colour similarity, keep the biggest object.
+function autoMask(src, tol) {
+  const w = src.width, h = src.height, n = w * h, d = src.getContext('2d', {willReadFrequently: true}).getImageData(0, 0, w, h).data;
+  const bg = new Uint8Array(n), seed = new Int32Array(n), q = new Int32Array(n); let qh = 0, qt = 0;
+  const t2 = tol * tol, s2 = (tol * .45) ** 2;
+  const dd = (a, b) => { const i = a * 4, j = b * 4, r = d[i] - d[j], g = d[i + 1] - d[j + 1], bl = d[i + 2] - d[j + 2]; return r * r + g * g + bl * bl; };
+  const seedPx = p => { if (!bg[p]) { bg[p] = 1; seed[p] = p; q[qt++] = p; } };
+  for (let x = 0; x < w; x++) { seedPx(x); seedPx((h - 1) * w + x); }
+  for (let y = 0; y < h; y++) { seedPx(y * w); seedPx(y * w + w - 1); }
+  const tryN = (nq, p) => { if (!bg[nq] && dd(nq, p) <= s2 && dd(nq, seed[p]) <= t2) { bg[nq] = 1; seed[nq] = seed[p]; q[qt++] = nq; } };
+  while (qh < qt) { const p = q[qh++], x = p % w; if (x > 0) tryN(p - 1, p); if (x < w - 1) tryN(p + 1, p); if (p >= w) tryN(p - w, p); if (p < n - w) tryN(p + w, p); }
+  const lab = new Int32Array(n); let best = 0, bestId = 0, id = 0;
+  for (let s = 0; s < n; s++) {
+    if (bg[s] || lab[s]) continue;
+    id++; let cnt = 0; qh = qt = 0; q[qt++] = s; lab[s] = id;
+    while (qh < qt) { const p = q[qh++], x = p % w; cnt++;
+      for (const nq of [x > 0 ? p - 1 : -1, x < w - 1 ? p + 1 : -1, p - w, p + w]) if (nq >= 0 && nq < n && !bg[nq] && !lab[nq]) { lab[nq] = id; q[qt++] = nq; } }
+    if (cnt > best) { best = cnt; bestId = id; }
+  }
+  const ok = best > n * .03 && best < n * .97;
+  const mask = makeCanvas(w, h), mc = mask.getContext('2d');
+  if (ok) {
+    const out = mc.createImageData(w, h);
+    for (let p = 0; p < n; p++) {
+      if (lab[p] === bestId) { const k = p * 4; out.data[k] = out.data[k + 1] = out.data[k + 2] = out.data[k + 3] = 255; }
+    }
+    mc.putImageData(out, 0, 0);
+  } else {
+    mc.fillStyle = '#fff'; mc.fillRect(w * .1, h * .1, w * .8, h * .8); // a start for the brush
+  }
+  return {mask, ok};
+}
+function subject(src, mask) { const c = makeCanvas(src.width, src.height), x = c.getContext('2d'); x.drawImage(src, 0, 0); x.globalCompositeOperation = 'destination-in'; x.drawImage(mask, 0, 0); return c; }
+function dilate(m, w, h, r) {
+  const t = new Uint8Array(w * h), o = new Uint8Array(w * h);
+  for (let y = 0; y < h; y++) { let last = -1e9; for (let x = 0; x < w + r; x++) { if (x < w && m[y * w + x]) last = x; const tx = x - r; if (tx >= 0 && tx < w && x - last <= 2 * r) t[y * w + tx] = 1; } }
+  for (let x = 0; x < w; x++) { let last = -1e9; for (let y = 0; y < h + r; y++) { if (y < h && t[y * w + x]) last = y; const ty = y - r; if (ty >= 0 && ty < h && y - last <= 2 * r) o[ty * w + x] = 1; } }
+  return o;
+}
+function withBorder(cut) {
+  const w = cut.width, h = cut.height, a = cut.getContext('2d').getImageData(0, 0, w, h).data;
+  let x0 = w, y0 = h, x1 = -1, y1 = -1;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (a[(y * w + x) * 4 + 3] > 40) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+  if (x1 < 0) { x0 = 0; y0 = 0; x1 = w - 1; y1 = h - 1; }
+  const bw = x1 - x0 + 1, bh = y1 - y0 + 1, sc = Math.min(1, 480 / Math.max(bw, bh));
+  const sw = Math.max(1, Math.round(bw * sc)), sh = Math.max(1, Math.round(bh * sc));
+  const s = makeCanvas(sw, sh), sx = s.getContext('2d'); sx.imageSmoothingQuality = 'high'; sx.drawImage(cut, x0, y0, bw, bh, 0, 0, sw, sh);
+  const sa = sx.getImageData(0, 0, sw, sh).data, M = 14, R = 10, ow = sw + 2 * M, oh = sh + 2 * M + 4;
+  const solid = new Uint8Array(ow * oh);
+  for (let y = 0; y < sh; y++) for (let x = 0; x < sw; x++) if (sa[(y * sw + x) * 4 + 3] > 40) solid[(y + M) * ow + x + M] = 1;
+  const border = dilate(solid, ow, oh, R), shadow = dilate(border, ow, oh, 1);
+  const out = makeCanvas(ow, oh), ox = out.getContext('2d'), id = ox.createImageData(ow, oh);
+  for (let y = 0; y < oh; y++) for (let x = 0; x < ow; x++) {
+    const i = y * ow + x, k = i * 4;
+    if (border[i]) { id.data[k] = id.data[k + 1] = id.data[k + 2] = id.data[k + 3] = 255; }
+    else if (y >= 3 && shadow[(y - 3) * ow + x]) id.data[k + 3] = 40;
+  }
+  ox.putImageData(id, 0, 0); ox.drawImage(s, M, M);
+  return out;
+}
+function roundCut(src) {
+  const sz = 420, c = makeCanvas(sz, sz), x = c.getContext('2d'), m = Math.min(src.width, src.height);
+  x.beginPath(); x.roundRect(0, 0, sz, sz, 48); x.clip();
+  x.drawImage(src, (src.width - m) / 2, (src.height - m) / 2, m, m, 0, 0, sz, sz);
+  return c;
+}
+function placeholderCut() {
+  const c = makeCanvas(360, 360), x = c.getContext('2d');
+  x.fillStyle = '#C9A27E'; x.beginPath(); x.arc(180, 180, 160, 0, Math.PI * 2); x.fill();
+  x.strokeStyle = '#fff'; x.fillStyle = '#fff'; x.lineWidth = 14; x.lineCap = 'round';
+  x.beginPath(); x.roundRect(105, 150, 120, 110, [8, 8, 40, 40]); x.fill();
+  x.beginPath(); x.arc(240, 195, 26, -Math.PI / 2, Math.PI / 2); x.stroke();
+  for (const sx of [135, 165, 195]) { x.beginPath(); x.moveTo(sx, 125); x.quadraticCurveTo(sx - 10, 110, sx, 95); x.stroke(); }
+  return c;
+}
+
+
+// ================= render root =================
+function render() {
+  S.pendingRender = false;
+  document.querySelectorAll('[data-act=tab]').forEach(b => { b.setAttribute('aria-pressed', b.dataset.tab === S.tab); b.textContent = {stickers: 'Stickers', planner: 'Planner', animation: 'Animation'}[b.dataset.tab]; });
+  document.querySelectorAll('[data-act=lang]').forEach(b => b.setAttribute('aria-pressed', b.dataset.l === L));
+  $('#mode').textContent = S.mode === 'live' ? 'Saved in this browser' : S.mode === 'preview' ? 'Preview: not saved' : 'Loading…';
+  document.documentElement.lang = L === 'zh' ? 'zh-Hant' : 'en';
+  document.querySelector('.tabs2:not(.lang)').setAttribute('aria-label', 'Sections'); document.querySelector('.tabs2.lang').setAttribute('aria-label', 'Language');
+  localize(document.querySelector('.top'));
+  const fs = document.querySelector('.foot span'); if (fs) { fs.textContent = 'Development log 1, by'; localize(fs); }
+  document.querySelectorAll('.foot [data-act]').forEach(btn => { btn.textContent = btn.dataset.act === 'backup' ? 'Back up data' : 'Restore backup'; localize(btn); });
+  const app = $('#app');
+  if (S.mode === 'loading') return;
+  if (S.tab === 'stickers') { if (S.view === 'capture') return renderCapture(app); return renderDesk(app); }
+  if (S.tab === 'animation') return renderAnim(app);
+  renderStudio(app);
+}
+
+// ================= STICKERS TAB: sticker desk + washi tape maker =================
+function renderDesk(app) {
+  const stickers = S.stickers.filter(s => s.kind === 'sticker').sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''));
+  const tapes = S.stickers.filter(s => s.kind === 'tape');
+  const items = [...S.board.items].sort((a, b) => a.z - b.z).filter(it => stickerById(it.stickerId));
+  const sel = S.boardSel && S.board.items.find(i => i.id === S.boardSel);
+  app.innerHTML = `<div class="desk">
+    <section>
+      <div class="page-head"><h2>Sticker board</h2><label class="row hint" style="gap:6px">Board colour <input type="color" data-bf="bg" value="${esc(S.board.bg)}"></label><button class="btn small" data-act="b-photo">${S.board.bgUrl ? 'Change background photo' : 'Background photo'}</button>${S.board.bgUrl ? '<button class="btn small" data-act="b-photo-remove">Remove photo</button>' : ''}</div>
+      <div class="board" id="board" style="background:${esc(S.board.bg)}${S.board.bgUrl ? ` url('${esc(S.board.bgUrl)}') center/cover no-repeat` : ''}">${items.map(it => { const s = stickerById(it.stickerId); return `<img class="stk${S.boardSel === it.id ? ' sel' : ''}" data-id="${esc(it.id)}" src="${esc(s.url)}" alt="" draggable="false" style="left:${it.x * 100}%;top:${it.y * 100}%;width:${it.scale * 100}%;transform:translate(-50%,-50%) rotate(${it.rotation}rad)">`; }).join('')}
+        ${items.length ? '' : '<div style="position:absolute;inset:0;display:grid;place-items:center;color:#9a8b7d;text-align:center;padding:20px">Make a sticker from a photo, then tap it in your collection to put it on the board.</div>'}</div>
+      <div class="row" style="justify-content:center;margin-top:10px;min-height:36px">${sel ? `<button class="btn small" data-act="b-rot" data-d="-15">Rotate left</button><button class="btn small" data-act="b-rot" data-d="15">Rotate right</button><button class="btn small" data-act="b-size" data-d="-1">Smaller</button><button class="btn small" data-act="b-size" data-d="1">Bigger</button><button class="btn small" data-act="b-remove">Take off board</button>` : '<span class="hint">Drag to move · pinch or twist (or scroll the mouse wheel) to resize and rotate · tap a sticker for more</span>'}</div>
+      <div class="row" style="justify-content:center;margin-top:6px"><button class="btn small" data-act="b-save">Save board image</button></div>
+    </section>
+    <section>
+      <div class="card">
+        <div class="page-head" style="margin-top:0"><h2 style="font-size:20px">My stickers</h2><button class="btn primary small" data-act="new-sticker">New sticker</button></div>
+        ${stickers.length ? `<div class="tray">${stickers.map(s => `<button class="t" data-act="tray" data-id="${esc(s.id)}" aria-pressed="${S.traySel.includes(s.id)}" aria-label="Sticker"><img src="${esc(s.url)}" alt=""></button>`).join('')}</div>
+          <p class="hint">Tap stickers to select them, then add them to the board or turn them into washi tape.</p>
+          <div class="row"><button class="btn small" data-act="to-board" ${S.traySel.length ? '' : 'disabled'}>Add to board</button><button class="btn small primary" data-act="make-tape" ${S.traySel.length ? '' : 'disabled'}>Make washi tape</button><button class="btn small" data-act="del-sticker" ${S.traySel.length ? '' : 'disabled'}>Delete</button></div>`
+          : '<p class="hint">No stickers yet. Snap or upload a photo and it becomes a die-cut sticker.</p>'}
+      </div>
+      <div class="card" style="margin-top:16px">
+        <h2 style="font-size:20px;margin-bottom:10px">My washi tapes</h2>
+        ${tapes.length ? `<div class="tapes">${tapes.map(t => `<div class="tp"><canvas data-tape="${esc(t.id)}" aria-label="Washi tape"></canvas><button class="btn small" data-act="del-tape" data-id="${esc(t.id)}" aria-label="Delete tape">Delete</button></div>`).join('')}</div><p class="hint">Use them on planner pages: Planner → Add → Washi tape.</p>` : '<p class="hint">Select stickers above and tap "Make washi tape" to design your own tape.</p>'}
+      </div>
+    </section></div>`;
+  document.querySelectorAll('canvas[data-tape]').forEach(cv => { const t = stickerById(cv.dataset.tape); if (t) paintTape(cv, {pattern: 'custom', tapeId: t.id}, cv.clientWidth, cv.clientHeight); });
+  bindBoard();
+}
+function bindBoard() {
+  const board = $('#board'); if (!board) return;
+  const pts = new Map(); let g = null, moved = false, downAt = 0;
+  const item = id => S.board.items.find(i => i.id === id);
+  const apply = (el, p) => { el.style.left = p.x * 100 + '%'; el.style.top = p.y * 100 + '%'; el.style.width = p.scale * 100 + '%'; el.style.transform = `translate(-50%,-50%) rotate(${p.rotation}rad)`; };
+  const baseline = () => { const p = item(g.id), a = [...pts.values()]; g.rect = board.getBoundingClientRect(); g.sx = p.x; g.sy = p.y; g.ss = p.scale; g.sr = p.rotation; g.cx = a.reduce((s, q) => s + q.x, 0) / a.length; g.cy = a.reduce((s, q) => s + q.y, 0) / a.length; if (a.length > 1) { g.d = Math.hypot(a[1].x - a[0].x, a[1].y - a[0].y) || 1; g.ang = Math.atan2(a[1].y - a[0].y, a[1].x - a[0].x); } };
+  board.addEventListener('pointerdown', e => {
+    const el = e.target.closest('.stk');
+    if (!g) { if (!el) { if (S.boardSel) { S.boardSel = null; render(); } return; } g = {id: el.dataset.id, el}; moved = false; downAt = Date.now(); S.dragging = true; const p = item(g.id), top = Math.max(...S.board.items.map(q => q.z)); if (p.z < top) { p.z = top + 1; board.appendChild(el); } }
+    board.setPointerCapture(e.pointerId); pts.set(e.pointerId, {x: e.clientX, y: e.clientY}); baseline(); e.preventDefault();
+  });
+  board.addEventListener('pointermove', e => {
+    if (!g || !pts.has(e.pointerId)) return; pts.set(e.pointerId, {x: e.clientX, y: e.clientY});
+    const p = item(g.id), a = [...pts.values()], cx = a.reduce((s, q) => s + q.x, 0) / a.length, cy = a.reduce((s, q) => s + q.y, 0) / a.length;
+    if (Math.hypot(cx - g.cx, cy - g.cy) > 3) moved = true;
+    p.x = clamp(g.sx + (cx - g.cx) / g.rect.width, 0, 1); p.y = clamp(g.sy + (cy - g.cy) / g.rect.height, 0, 1);
+    if (a.length > 1) { moved = true; p.scale = clamp(g.ss * Math.hypot(a[1].x - a[0].x, a[1].y - a[0].y) / g.d, .05, 1); p.rotation = g.sr + Math.atan2(a[1].y - a[0].y, a[1].x - a[0].x) - g.ang; }
+    apply(g.el, p);
+  });
+  const end = e => { if (!g || !pts.has(e.pointerId)) return; pts.delete(e.pointerId); if (pts.size) { baseline(); return; } const id = g.id; g = null; S.dragging = false; if (!moved && Date.now() - downAt < 400) S.boardSel = S.boardSel === id ? null : id; saveBoard(); render(); };
+  board.addEventListener('pointerup', end); board.addEventListener('pointercancel', end);
+  board.addEventListener('wheel', e => { const el = e.target.closest('.stk'); if (!el) return; e.preventDefault(); const p = item(el.dataset.id); if (e.shiftKey) p.rotation += Math.sign(e.deltaY) * .08; else p.scale = clamp(p.scale * (e.deltaY < 0 ? 1.06 : .94), .05, 1); apply(el, p); saveBoard(); }, {passive: false});
+}
+function addToBoard(ids) {
+  for (const id of ids) {
+    const n = S.board.items.length;
+    S.board.items.push({id: uuid(), stickerId: id, x: .25 + Math.random() * .5, y: .25 + Math.random() * .5, scale: .22, rotation: (Math.random() * 16 - 8) * Math.PI / 180, z: Math.max(0, ...S.board.items.map(q => q.z)) + 1 + n});
+  }
+  saveBoard();
+}
+async function boardPng() {
+  const W = 1800, H = 1200, c = makeCanvas(W, H), x = c.getContext('2d');
+  x.fillStyle = S.board.bg; x.fillRect(0, 0, W, H);
+  if (S.board.bgUrl) { const b = await loadImg(S.board.bgUrl), s = Math.max(W / b.naturalWidth, H / b.naturalHeight); x.drawImage(b, (W - b.naturalWidth * s) / 2, (H - b.naturalHeight * s) / 2, b.naturalWidth * s, b.naturalHeight * s); }
+  for (const it of [...S.board.items].sort((a, b) => a.z - b.z)) {
+    const s = stickerById(it.stickerId); if (!s) continue; const im = await loadImg(s.url);
+    const w = it.scale * W, h = w * im.naturalHeight / im.naturalWidth;
+    x.save(); x.translate(it.x * W, it.y * H); x.rotate(it.rotation); x.drawImage(im, -w / 2, -h / 2, w, h); x.restore();
+  }
+  return toBlob(c);
+}
+
+// ----- capture (photo -> sticker) -----
+function openCapture() { S.cap = {src: null, mask: null, mode: 'cut', tol: 38, brush: 'erase'}; S.view = 'capture'; render(); window.scrollTo(0, 0); }
+async function onPhoto(file) {
+  if (!file) return; const c = S.cap; c.busy = true; render();
+  try { c.src = await loadPhoto(file); const r = autoMask(c.src, c.tol); c.mask = r.mask; c.mode = r.ok ? 'cut' : 'round'; if (!r.ok) toast("Couldn't separate the subject from the background, so it's a rounded photo. Try Cut-out with the brush."); }
+  catch (e) { toast(e && /HEIC/.test(e.message || '') ? e.message : 'Could not read that image.'); console.warn('Photo load failed', e); }
+  c.busy = false; render();
+}
+function renderCapture(app) {
+  const c = S.cap;
+  if (c.busy) { app.innerHTML = '<div style="max-width:640px;margin:0 auto"><p class="hint">Making your sticker…</p></div>'; return; }
+  if (!c.src) {
+    app.innerHTML = `<div style="max-width:640px;margin:0 auto"><div class="page-head"><button class="icon" data-act="cap-back" aria-label="Back">‹</button><h2>New sticker</h2></div>
+      <div class="card" style="display:grid;gap:14px;justify-items:center;text-align:center;padding:30px 20px"><p style="margin:0">Snap or upload anything (a drink, a flower, a ticket) and it becomes a die-cut sticker.</p>
+      <div class="row" style="justify-content:center"><button class="btn primary" data-act="pick-cam">Take photo</button><button class="btn" data-act="pick-gal">Upload</button></div>
+      <p class="hint" style="margin:0">A plain background behind the object gives the cleanest cut-out.</p></div></div>`;
+    return;
+  }
+  app.innerHTML = `<div style="max-width:640px;margin:0 auto"><div class="page-head"><button class="icon" data-act="cap-back" aria-label="Back">‹</button><h2>Your sticker</h2></div>
+    <div class="chips" style="margin-bottom:12px"><button class="chip" data-act="cut-mode" data-m="cut" aria-pressed="${c.mode === 'cut'}">Cut-out</button><button class="chip" data-act="cut-mode" data-m="round" aria-pressed="${c.mode === 'round'}">Rounded photo</button></div>
+    <div class="checker"><canvas id="capCv"></canvas></div>
+    ${c.mode === 'cut' ? `<div class="field" style="margin-top:12px"><label class="label" for="tol">Background removal: <span id="tolv">${c.tol}</span></label><input id="tol" type="range" min="10" max="90" value="${c.tol}"></div>
+    <div class="row"><span class="label" style="margin:0">Brush:</span><button class="chip" data-act="brush" data-b="erase" aria-pressed="${c.brush === 'erase'}">Erase</button><button class="chip" data-act="brush" data-b="restore" aria-pressed="${c.brush === 'restore'}">Restore</button></div>
+    <p class="hint">Paint on the picture to erase leftover background or bring parts back. Moving the slider resets brush edits.</p>` : ''}
+    <div class="row" style="margin-top:14px"><button class="btn" data-act="retake">Retake</button><button class="btn primary" data-act="save-sticker" style="flex:1">Save sticker</button></div></div>`;
+  drawCapPreview(); bindBrush();
+}
+function drawCapPreview() { const c = S.cap, cv = $('#capCv'); if (!cv) return; const img = c.mode === 'cut' ? subject(c.src, c.mask) : roundCut(c.src); cv.width = img.width; cv.height = img.height; cv.getContext('2d').drawImage(img, 0, 0); }
+function bindBrush() {
+  const c = S.cap, cv = $('#capCv'); if (!cv || c.mode !== 'cut') return; let down = false, last = null;
+  const at = e => { const r = cv.getBoundingClientRect(); return {x: (e.clientX - r.left) / r.width * c.src.width, y: (e.clientY - r.top) / r.height * c.src.height, rad: 22 * c.src.width / r.width}; };
+  const paint = p => { const mx = c.mask.getContext('2d'); mx.globalCompositeOperation = c.brush === 'erase' ? 'destination-out' : 'source-over'; mx.strokeStyle = mx.fillStyle = '#fff'; mx.lineCap = 'round'; mx.lineWidth = p.rad * 2; mx.beginPath(); if (last) { mx.moveTo(last.x, last.y); mx.lineTo(p.x, p.y); mx.stroke(); } else { mx.arc(p.x, p.y, p.rad, 0, Math.PI * 2); mx.fill(); } mx.globalCompositeOperation = 'source-over'; last = p; drawCapPreview(); };
+  cv.addEventListener('pointerdown', e => { down = true; last = null; cv.setPointerCapture(e.pointerId); paint(at(e)); e.preventDefault(); });
+  cv.addEventListener('pointermove', e => { if (down) paint(at(e)); });
+  const up = () => { down = false; last = null; }; cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+  $('#tol').addEventListener('input', e => { c.tol = +e.target.value; $('#tolv').textContent = c.tol; clearTimeout(e.target._t); e.target._t = setTimeout(() => { c.mask = autoMask(c.src, c.tol).mask; drawCapPreview(); }, 120); });
+}
+async function saveNewSticker() {
+  const c = S.cap, cv = withBorder(c.mode === 'cut' ? subject(c.src, c.mask) : roundCut(c.src));
+  const up = await uploadImage(await toBlob(cv));
+  const s = {id: uuid(), kind: 'sticker', url: up.url, assetId: up.id, w: cv.width, h: cv.height, createdAt: new Date().toISOString()};
+  await saveSticker(s); addToBoard([s.id]);
+  S.cap = null; S.view = 'desk'; render(); toast('Sticker saved and placed on your board.');
+}
+
+// ----- washi tape -----
+const tileCache = {};
+function presetTile(pattern, color, color2) {
+  const k = [pattern, color, color2].join('|'); if (tileCache[k]) return tileCache[k];
+  const H = 100, W = pattern === 'diag' ? 100 : pattern === 'stripe' ? 40 : 50, c = makeCanvas(W, H), x = c.getContext('2d');
+  x.fillStyle = color; x.fillRect(0, 0, W, H); x.fillStyle = color2;
+  if (pattern === 'dot') { for (const [cx, cy] of [[12, 25], [37, 75]]) { x.beginPath(); x.arc(cx, cy, 8, 0, Math.PI * 2); x.fill(); } }
+  if (pattern === 'stripe') x.fillRect(0, 0, 20, H);
+  if (pattern === 'diag') { x.beginPath(); for (let i = -2; i < 4; i++) { const o = i * 50; x.moveTo(o, H); x.lineTo(o + 25, H); x.lineTo(o + 125, 0); x.lineTo(o + 100, 0); x.closePath(); } x.fill(); }
+  return tileCache[k] = c;
+}
+const imgCache = {};
+function cachedImg(url) { if (!imgCache[url]) imgCache[url] = loadImg(url); return imgCache[url]; }
+async function customTile(tape) { return cachedImg(tape.url); }
+/** Paint a strip of washi tape: repeating tile, translucent, zigzag ends. */
+async function paintTape(cv, el, wCss, hCss) {
+  const dpr = Math.min(2, window.devicePixelRatio || 1), W = Math.max(2, Math.round(wCss * dpr)), H = Math.max(2, Math.round(hCss * dpr));
+  cv.width = W; cv.height = H; const x = cv.getContext('2d');
+  let tile;
+  if (el.pattern === 'custom') { const t = stickerById(el.tapeId); if (!t) return; try { tile = await customTile(t); } catch { return; } }
+  else tile = presetTile(el.pattern || 'dot', el.color || '#F4C7C3', el.color2 || '#FFFFFF');
+  const sc = H / (tile.naturalHeight || tile.height), tw = (tile.naturalWidth || tile.width) * sc;
+  x.globalAlpha = el.opacity ?? .88;
+  for (let px = 0; px < W; px += tw) x.drawImage(tile, px, 0, tw, H);
+  x.globalAlpha = 1; x.globalCompositeOperation = 'destination-out';
+  const z = Math.max(4, H / 8);
+  for (const side of [0, 1]) { x.beginPath(); const bx = side ? W : 0, dir = side ? -1 : 1; x.moveTo(bx, 0); for (let y = 0, i = 0; y <= H; y += z, i++) x.lineTo(bx + dir * (i % 2 ? z : 0), y); x.lineTo(bx, H); x.closePath(); x.fill(); }
+  x.globalCompositeOperation = 'source-over';
+}
+function openTapeMaker() {
+  S.tape = {ids: [...S.traySel], color: '#F6E3C8', opacity: .9, size: .8, gap: .25, tilt: true};
+  openSheet(`<h3 style="font-size:20px;margin-bottom:10px">Make washi tape</h3>
+    <canvas id="tapePrev" style="width:100%;height:70px;display:block;background:#fff;border-radius:8px"></canvas>
+    <div class="two" style="margin-top:12px"><div class="field"><label class="label">Tape colour</label><input type="color" data-tf="color" value="#F6E3C8"></div><div class="field"><label class="label">See-through</label><input type="range" min="40" max="100" value="90" data-tf="opacity"></div></div>
+    <div class="two"><div class="field"><label class="label">Sticker size</label><input type="range" min="40" max="100" value="80" data-tf="size"></div><div class="field"><label class="label">Spacing</label><input type="range" min="0" max="100" value="25" data-tf="gap"></div></div>
+    <label class="row hint" style="margin-bottom:12px"><input type="checkbox" data-tf="tilt" checked style="width:20px;height:20px"> Tilt stickers alternately</label>
+    <div class="row" style="justify-content:flex-end"><button class="btn" data-act="close-sheet">Cancel</button><button class="btn primary" data-act="tape-save">Save tape</button></div>`);
+  drawTapePreview();
+}
+async function buildTapeTile() {
+  const t = S.tape, H = 160, imgs = await Promise.all(t.ids.map(id => stickerById(id)).filter(Boolean).map(s => loadImg(s.url)));
+  const sh = H * t.size, ws = imgs.map(i => sh * i.naturalWidth / i.naturalHeight), gap = H * t.gap;
+  const W = Math.max(40, Math.round(ws.reduce((a, b) => a + b + gap, 0)));
+  const c = makeCanvas(W, H), x = c.getContext('2d'), rgb = t.color.match(/\w\w/g).map(h => parseInt(h, 16));
+  x.fillStyle = `rgba(${rgb.join(',')},${t.opacity})`; x.fillRect(0, 0, W, H);
+  let px = gap / 2;
+  imgs.forEach((im, i) => { x.save(); x.translate(px + ws[i] / 2, H / 2); if (t.tilt) x.rotate((i % 2 ? 1 : -1) * .14); x.drawImage(im, -ws[i] / 2, -sh / 2, ws[i], sh); x.restore(); px += ws[i] + gap; });
+  return c;
+}
+async function drawTapePreview() {
+  const cv = $('#tapePrev'); if (!cv) return; const tile = await buildTapeTile();
+  const W = cv.clientWidth * 2, H = cv.clientHeight * 2; cv.width = W; cv.height = H; const x = cv.getContext('2d'); x.clearRect(0, 0, W, H);
+  const th = H * .6, tw = tile.width * th / tile.height, y0 = (H - th) / 2;
+  for (let px = 10; px < W - 10; px += tw) x.drawImage(tile, px, y0, Math.min(tw, W - 10 - px), th, );
+}
+async function saveTape() {
+  const tile = await buildTapeTile(), up = await uploadImage(await toBlob(tile));
+  await saveSticker({id: uuid(), kind: 'tape', url: up.url, assetId: up.id, w: tile.width, h: tile.height, createdAt: new Date().toISOString()});
+  closeSheet(); S.traySel = []; render(); toast('Washi tape saved.');
+}
+
+// ================= ANIMATION TAB: draw once, frames are generated =================
+const AW = 400; // logical drawing size (px)
+let animDrawing = false, animTimer = null, animFrames = [];
+const MOTIONS = [['rotate', 'Rotate step'], ['spin', 'Spin around'], ['swing', 'Swing'], ['wiggle', 'Wiggle (hand-drawn)'], ['bounce', 'Bounce'], ['float', 'Float']];
+const ANIM_COLOURS = ['#3A3027', '#E0533D', '#F2A33A', '#F5D547', '#5BAE6A', '#3E8ED0', '#8E6BCF', '#E58FA8', '#FFFFFF'];
+function strokeBox(strokes) {
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  for (const st of strokes) if (!st.erase) for (const [x, y] of st.pts) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+  return x1 < x0 ? null : {x0, y0, x1, y1, cx: (x0 + x1) / 2, cy: (y0 + y1) / 2};
+}
+function seeded(seed) { let t = seed >>> 0; return () => { t += 0x6D2B79F5; let r = Math.imul(t ^ t >>> 15, 1 | t); r ^= r + Math.imul(r ^ r >>> 7, 61 | r); return ((r ^ r >>> 14) >>> 0) / 4294967296; }; }
+function drawStrokes(ctx, strokes, jitter, rnd) {
+  for (const st of strokes) {
+    const pts = jitter ? st.pts.map(([x, y]) => [x + (rnd() - .5) * jitter, y + (rnd() - .5) * jitter]) : st.pts;
+    ctx.globalCompositeOperation = st.erase ? 'destination-out' : 'source-over';
+    ctx.strokeStyle = ctx.fillStyle = st.color; ctx.lineWidth = st.size; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    if (pts.length === 1) { ctx.beginPath(); ctx.arc(pts[0][0], pts[0][1], st.size / 2, 0, Math.PI * 2); ctx.fill(); continue; }
+    ctx.beginPath(); ctx.moveTo(pts[0][0], pts[0][1]);
+    for (let i = 1; i < pts.length - 1; i++) { const mx = (pts[i][0] + pts[i + 1][0]) / 2, my = (pts[i][1] + pts[i + 1][1]) / 2; ctx.quadraticCurveTo(pts[i][0], pts[i][1], mx, my); }
+    const l = pts.at(-1); ctx.lineTo(l[0], l[1]); ctx.stroke();
+  }
+  ctx.globalCompositeOperation = 'source-over';
+}
+/** Frame i of n: the drawing transformed by the chosen motion around its own centre. */
+function renderFrame(a, i, n, size = AW) {
+  const c = makeCanvas(size, size), x = c.getContext('2d'), layer = makeCanvas(size, size), lx = layer.getContext('2d');
+  const box = strokeBox(a.strokes) || {cx: AW / 2, cy: AW / 2}, t = i / n, sc = size / AW;
+  lx.scale(sc, sc); lx.translate(box.cx, box.cy);
+  let jitter = 0;
+  switch (a.motion) {
+    case 'rotate': lx.rotate(i * a.step * Math.PI / 180); break;
+    case 'spin': lx.rotate(t * Math.PI * 2); break;
+    case 'swing': lx.rotate(Math.sin(t * Math.PI * 2) * a.step * Math.PI / 180); break;
+    case 'bounce': { const s = 1 + Math.sin(t * Math.PI * 2) * a.step / 100; lx.translate(0, -Math.abs(Math.sin(t * Math.PI)) * a.step * 1.2); lx.scale(s, 2 - s); break; }
+    case 'float': lx.translate(0, Math.sin(t * Math.PI * 2) * a.step * 1.5); break;
+    case 'wiggle': jitter = Math.max(1, a.step / 2.5); break;
+  }
+  lx.translate(-box.cx, -box.cy);
+  drawStrokes(lx, a.strokes, jitter, seeded(1000 + i * 7919));
+  if (a.bg) { x.fillStyle = a.bg; x.fillRect(0, 0, size, size); }
+  x.drawImage(layer, 0, 0);
+  return c;
+}
+function buildFrames() { const a = S.anim; animFrames = Array.from({length: a.frames}, (_, i) => renderFrame(a, i, a.frames)); }
+function startPreview() {
+  clearInterval(animTimer); const cv = $('#animPrev'); if (!cv) return;
+  cv.width = AW; cv.height = AW; let i = 0; const x = cv.getContext('2d');
+  const tick = () => { if (!cv.isConnected) { clearInterval(animTimer); return; } x.clearRect(0, 0, AW, AW); if (animFrames.length) x.drawImage(animFrames[i++ % animFrames.length], 0, 0); };
+  tick(); animTimer = setInterval(tick, 1000 / S.anim.fps);
+}
+function refreshAnim() {
+  buildFrames(); startPreview();
+  const strip = $('#animStrip'); if (strip) {
+    strip.innerHTML = animFrames.map((_, i) => `<figure><canvas width="128" height="128"></canvas><span>${i + 1}</span></figure>`).join('');
+    strip.querySelectorAll('canvas').forEach((cv, i) => cv.getContext('2d').drawImage(animFrames[i], 0, 0, 128, 128));
+  }
+}
+function redrawCanvas() {
+  const cv = $('#drawCv'); if (!cv) return; const x = cv.getContext('2d'); x.clearRect(0, 0, cv.width, cv.height);
+  if (S.anim.bg) { x.fillStyle = S.anim.bg; x.fillRect(0, 0, cv.width, cv.height); }
+  const layer = makeCanvas(cv.width, cv.height), lx = layer.getContext('2d'); lx.scale(cv.width / AW, cv.height / AW); drawStrokes(lx, S.anim.strokes, 0); x.drawImage(layer, 0, 0);
+}
+function renderAnim(app) {
+  const a = S.anim, motionNeedsStep = !['spin'].includes(a.motion);
+  const stepLabel = {rotate: 'Degrees per frame', swing: 'Swing angle', wiggle: 'Wiggle strength', bounce: 'Bounce height', float: 'Float distance'}[a.motion] || '';
+  app.innerHTML = `<div class="anim">
+    <section>
+      <div class="page-head"><h2>Draw</h2><button class="btn small" data-act="an-undo" ${a.strokes.length ? '' : 'disabled'}>Undo</button><button class="btn small" data-act="an-clear" ${a.strokes.length ? '' : 'disabled'}>Clear</button></div>
+      <div class="drawwrap" id="drawWrap"><canvas id="drawCv" width="800" height="800" aria-label="Drawing area"></canvas></div>
+      <div class="row" style="margin-top:12px"><button class="chip" data-act="an-tool" data-t="pen" aria-pressed="${a.tool === 'pen'}">Pen</button><button class="chip" data-act="an-tool" data-t="eraser" aria-pressed="${a.tool === 'eraser'}">Eraser</button>
+        <span class="swatches">${ANIM_COLOURS.map(c => `<button class="sw" data-act="an-colour" data-c="${c}" style="background:${c}" aria-pressed="${a.color === c && a.tool === 'pen'}" aria-label="${c}"></button>`).join('')}<input type="color" data-af="color" value="${esc(a.color)}" aria-label="Custom colour"></span></div>
+      <div class="field" style="margin-top:10px"><label class="label">Brush size: <span id="szv">${a.size}</span></label><input type="range" min="2" max="40" data-af="size" value="${a.size}"></div>
+      <div class="row"><span class="label" style="margin:0">Background:</span><button class="chip" data-act="an-bg" data-c="" aria-pressed="${!a.bg}">Transparent</button><button class="chip" data-act="an-bg" data-c="#FFFFFF" aria-pressed="${a.bg === '#FFFFFF'}">White</button><button class="chip" data-act="an-bg" data-c="#FFF4DA" aria-pressed="${a.bg === '#FFF4DA'}">Cream</button></div>
+      <p class="hint">Draw a word, a doodle or an icon. Everything is redrawn into each frame automatically.</p>
+    </section>
+    <section>
+      <div class="card">
+        <h2 style="font-size:20px;margin-bottom:10px">Motion</h2>
+        <div class="chips" style="margin-bottom:12px">${MOTIONS.map(([id, n]) => `<button class="chip" data-act="an-motion" data-m="${id}" aria-pressed="${a.motion === id}">${n}</button>`).join('')}</div>
+        ${motionNeedsStep ? `<div class="field"><label class="label">${stepLabel}: <span id="stv">${a.step}</span></label><input type="range" min="1" max="45" data-af="step" value="${a.step}"></div>` : ''}
+        <div class="two"><div class="field"><label class="label">Frames: <span id="frv">${a.frames}</span></label><input type="range" min="2" max="24" data-af="frames" value="${a.frames}"></div><div class="field"><label class="label">Speed: <span id="fpv">${a.fps}</span> fps</label><input type="range" min="2" max="24" data-af="fps" value="${a.fps}"></div></div>
+        <canvas class="prev" id="animPrev" aria-label="Animation preview"></canvas>
+        <span class="label" style="margin-top:12px">Frames</span><div class="strip" id="animStrip"></div>
+        <div class="row"><button class="btn primary" data-act="an-save" ${a.strokes.length ? '' : 'disabled'}>${a.editingId ? 'Save changes' : 'Save animation'}</button><button class="btn" data-act="an-gif" ${a.strokes.length ? '' : 'disabled'}>Download GIF</button><button class="btn" data-act="an-place" ${a.strokes.length ? '' : 'disabled'}>Add to planner page</button>${a.editingId ? '<button class="btn" data-act="an-new">New drawing</button>' : ''}</div>
+      </div>
+      <div class="card" style="margin-top:16px"><h2 style="font-size:20px;margin-bottom:10px">My animations</h2>
+        ${S.anims.length ? `<div class="lib">${[...S.anims].sort((p, q) => (q.createdAt || '').localeCompare(p.createdAt || '')).map(x => `<div class="it"><img src="${esc(x.gifUrl)}" alt="Animation"><div class="row" style="justify-content:center;gap:4px"><button class="btn small" data-act="an-edit" data-id="${esc(x.id)}">Edit</button><button class="btn small" data-act="an-place-saved" data-id="${esc(x.id)}">Use</button><button class="btn small" data-act="an-del" data-id="${esc(x.id)}" aria-label="Delete animation">✕</button></div></div>`).join('')}</div>` : '<p class="hint">Saved animations appear here. You can also add them from Planner → Add.</p>'}
+      </div>
+    </section></div>`;
+  redrawCanvas(); refreshAnim(); bindDraw();
+}
+function bindDraw() {
+  const cv = $('#drawCv'); if (!cv) return; let st = null;
+  const at = e => { const r = cv.getBoundingClientRect(); return [+((e.clientX - r.left) / r.width * AW).toFixed(1), +((e.clientY - r.top) / r.height * AW).toFixed(1)]; };
+  cv.addEventListener('pointerdown', e => {
+    e.preventDefault(); cv.setPointerCapture(e.pointerId); animDrawing = true;
+    const a = S.anim; st = {color: a.color, size: a.size, erase: a.tool === 'eraser', pts: [at(e)]}; a.strokes.push(st); redrawCanvas();
+  });
+  cv.addEventListener('pointermove', e => {
+    if (!st) return; const p = at(e), l = st.pts.at(-1);
+    if (Math.hypot(p[0] - l[0], p[1] - l[1]) >= 1.5) { st.pts.push(p); redrawCanvas(); }
+  });
+  const end = () => { if (!st) return; st = null; animDrawing = false; refreshAnim(); document.querySelectorAll('[data-act=an-undo],[data-act=an-clear],[data-act=an-save],[data-act=an-gif],[data-act=an-place]').forEach(b => b.disabled = false); };
+  cv.addEventListener('pointerup', end); cv.addEventListener('pointercancel', end);
+}
+
+// ---------- tiny GIF89a encoder (palette from the drawing's colours; transparent background) ----------
+function lzwEncode(px, minCode) {
+  const clearCode = 1 << minCode, eoi = clearCode + 1; let nBits = minCode + 1, maxcode = (1 << nBits) - 1, free = clearCode + 2, clearFlg = false;
+  const out = []; let acc = 0, accBits = 0;
+  const output = code => {
+    acc |= code << accBits; accBits += nBits;
+    while (accBits >= 8) { out.push(acc & 255); acc >>>= 8; accBits -= 8; }
+    if (free > maxcode || clearFlg) {
+      if (clearFlg) { nBits = minCode + 1; maxcode = (1 << nBits) - 1; clearFlg = false; }
+      else { nBits++; maxcode = nBits === 12 ? 4096 : (1 << nBits) - 1; }
+    }
+  };
+  let dict = new Map(); output(clearCode); let ent = px[0];
+  for (let i = 1; i < px.length; i++) {
+    const c = px[i], key = ent * 256 + c, v = dict.get(key);
+    if (v !== undefined) { ent = v; continue; }
+    output(ent);
+    if (free < 4096) dict.set(key, free++); else { dict = new Map(); free = clearCode + 2; clearFlg = true; output(clearCode); }
+    ent = c;
+  }
+  output(ent); output(eoi); if (accBits > 0) out.push(acc & 255);
+  return out;
+}
+function encodeGif(frames, delayCs, colours, bg) {
+  const w = frames[0].width, h = frames[0].height;
+  const hex = c => { const m = /^#?([\da-f]{2})([\da-f]{2})([\da-f]{2})$/i.exec(c); return m ? [parseInt(m[1], 16), parseInt(m[2], 16), parseInt(m[3], 16)] : [0, 0, 0]; };
+  const pal = [[0, 0, 0], ...[...new Set(colours.map(c => c.toUpperCase()))].map(hex)];
+  if (bg) pal.push(hex(bg));
+  let bits = 1; while ((1 << bits) < pal.length) bits++; bits = Math.max(2, bits); while (pal.length < (1 << bits)) pal.push([0, 0, 0]);
+  const bgIndex = bg ? pal.findIndex((p, i) => i > 0 && p.join() === hex(bg).join()) : 0;
+  const bytes = []; const b16 = v => bytes.push(v & 255, (v >> 8) & 255); const str = t => { for (const ch of t) bytes.push(ch.charCodeAt(0)); };
+  str('GIF89a'); b16(w); b16(h); bytes.push(0x80 | 0x70 | (bits - 1), 0, 0);
+  for (const p of pal) bytes.push(...p);
+  bytes.push(0x21, 0xFF, 0x0B); str('NETSCAPE2.0'); bytes.push(3, 1, 0, 0, 0);
+  const cache = new Map(), usable = pal.length;
+  for (const f of frames) {
+    const d = f.getContext('2d').getImageData(0, 0, w, h).data, idx = new Uint8Array(w * h);
+    for (let i = 0, p = 0; i < idx.length; i++, p += 4) {
+      if (d[p + 3] < 110) { idx[i] = bg ? bgIndex : 0; continue; }
+      const key = (d[p] << 16) | (d[p + 1] << 8) | d[p + 2]; let k = cache.get(key);
+      if (k === undefined) { let best = 1, bd = Infinity; for (let j = 1; j < usable; j++) { const q = pal[j], dd = (q[0] - d[p]) ** 2 + (q[1] - d[p + 1]) ** 2 + (q[2] - d[p + 2]) ** 2; if (dd < bd) { bd = dd; best = j; } } k = best; cache.set(key, k); }
+      idx[i] = k;
+    }
+    bytes.push(0x21, 0xF9, 4, (2 << 2) | (bg ? 0 : 1)); b16(delayCs); bytes.push(0, 0);
+    bytes.push(0x2C); b16(0); b16(0); b16(w); b16(h); bytes.push(0);
+    bytes.push(bits); const data = lzwEncode(idx, bits);
+    for (let i = 0; i < data.length; i += 255) { const chunk = data.slice(i, i + 255); bytes.push(chunk.length, ...chunk); }
+    bytes.push(0);
+  }
+  bytes.push(0x3B);
+  return new Blob([new Uint8Array(bytes)], {type: 'image/gif'});
+}
+function animGif(a, size = 320) {
+  const frames = Array.from({length: a.frames}, (_, i) => renderFrame(a, i, a.frames, size));
+  return encodeGif(frames, Math.max(2, Math.round(100 / a.fps)), a.strokes.filter(s => !s.erase).map(s => s.color), a.bg);
+}
+async function saveAnimation() {
+  const a = S.anim, gif = animGif(a), up = await uploadImage(gif);
+  const prev = a.editingId && S.anims.find(x => x.id === a.editingId);
+  const doc = {id: a.editingId || uuid(), strokes: structuredClone(a.strokes), motion: a.motion, step: a.step, frames: a.frames, fps: a.fps, bg: a.bg, gifUrl: up.url, gifId: up.id, createdAt: prev ? prev.createdAt : new Date().toISOString(), updatedAt: new Date().toISOString()};
+  await saveAnimDoc(doc);
+  if (prev && prev.gifId && prev.gifId !== up.id && S.mode === 'live') S.assets.delete(prev.gifId).catch(() => {});
+  a.editingId = doc.id; return doc;
+}
+function placeAnim(doc) {
+  S.tab = 'planner'; S.view = 'desk'; render();
+  addElement('anim', {src: doc.gifUrl, animId: doc.id});
+  toast('Animation added to the page.');
+}
+
+// ================= PLANNER TAB =================
+const SIZES = {A4: [210, 297], A5: [148, 210], B6: [128, 182], Square: [200, 200]};
+const STYLES = [['plain', 'Plain'], ['dots', 'Dots'], ['lines', 'Lines'], ['vlines', 'Straight lines'], ['grid', 'Rectangles (grid)']];
+const LAYOUTS = [['full', 'Whole page'], ['cols2', 'Two columns'], ['rows2', 'Two rows'], ['quad', 'Four equal parts'], ['three', 'Three boxes with space'], ['center', 'Big square in the centre']];
+function newPage(order) {
+  return {id: uuid(), order: order ?? Date.now(), name: '', size: 'A5', w: 148, h: 210, bg: '#FFFDF7', style: 'dots', spacing: 5, ink: '#D9CDBE', layout: 'full', elements: [], updatedAt: new Date().toISOString()};
+}
+function sections(p) {
+  const m = Math.min(p.w, p.h) * .07, g = Math.min(p.w, p.h) * .04, W = p.w - 2 * m, H = p.h - 2 * m;
+  switch (p.layout) {
+    case 'cols2': return [[m, m, (W - g) / 2, H], [m + (W + g) / 2, m, (W - g) / 2, H]];
+    case 'rows2': return [[m, m, W, (H - g) / 2], [m, m + (H + g) / 2, W, (H - g) / 2]];
+    case 'quad': { const w = (W - g) / 2, h = (H - g) / 2; return [[m, m, w, h], [m, m + h + g, w, h], [m + w + g, m, w, h], [m + w + g, m + h + g, w, h]]; }
+    case 'three': { const g2 = g * 1.6, h = (H - 2 * g2) / 3; return [0, 1, 2].map(i => [m, m + i * (h + g2), W, h]); }
+    case 'center': { const s = Math.min(W, H * .7); return [[(p.w - s) / 2, (p.h - s) / 2, s, s]]; }
+    default: return [[m, m, W, H]];
+  }
+}
+const now0 = new Date();
+const DEFAULTS = {
+  ink: {w: 40, h: 40, fs: 3, strokes: [], ow: 40, oh: 40}, sticker: {w: 45, h: 45, fs: 3}, anim: {w: 45, h: 45, fs: 3, src: null}, image: {w: 70, h: 50, fs: 3}, title: {w: 120, h: 16, fs: 9, text: 'My planner', font: "'LXGW WenKai TC'", align: 'center', color: '#3A3027', weight: 700},
+  calMonth: {w: 120, h: 100, fs: 3.4, fill: true, year: now0.getFullYear(), month: now0.getMonth(), color: '#5B4A3F'},
+  calBold: {w: 90, h: 78, fs: 5, fill: true, year: now0.getFullYear(), month: now0.getMonth(), color: '#1A1A1A', sundayFirst: true, showYear: false, weight: 800},
+  calTable: {w: 100, h: 170, fs: 3, fill: true, year: now0.getFullYear(), month: now0.getMonth(), color: '#5B4A3F'},
+  calDate: {w: 50, h: 50, fs: 4, fill: true, date: todayKey(), color: '#5B4A3F'},
+  calWeek: {w: 130, h: 170, fs: 3.2, fill: true, start: (() => { const d = new Date(); d.setDate(d.getDate() - (d.getDay() + 6) % 7); return dkey(d); })(), color: '#5B4A3F'},
+  table: {w: 110, h: 45, fs: 3.2, rows: 4, cols: 3, header: true, cells: [], color: '#5B4A3F'},
+  todo: {w: 80, h: 50, fs: 3.6, items: [{t: '', done: false}, {t: '', done: false}, {t: '', done: false}, {t: '', done: false}], color: '#5B4A3F'},
+  field: {w: 80, h: 10, fs: 3.6, label: 'Name', value: '', color: '#5B4A3F'},
+  stars: {w: 70, h: 10, fs: 3.6, label: 'Rating', value: 0, color: '#5B4A3F', starColor: '#E0A526'},
+  choice: {w: 100, h: 10, fs: 3.6, label: 'Gender', options: ['Male', 'Female'], selected: -1, color: '#5B4A3F'},
+  quote: {w: 110, h: 28, fs: 4, text: '', author: '', color: '#5B4A3F'},
+  textbox: {w: 90, h: 40, fs: 3.6, text: '', color: '#3A3027', bgOn: false, bgColor: '#FFF1C9', bgAlpha: 1, bgRadius: .4},
+  schedule: {w: 110, h: 56, fs: 3.8, rows: [{time: '', text: ''}, {time: '', text: ''}, {time: '', text: ''}, {time: '', text: ''}], color: '#3A3027', dot: '#E58FA8', tw: 5},
+  receipt: {w: 65, h: 100, fs: 3.2, head: 'RECEIPT', date: todayKey(), items: [{name: 'potato', qty: '5', unit: 'g'}, {name: 'milk', qty: '5', unit: 'ml'}], footer: 'Thank you'},
+  tape: {w: 70, h: 12, fs: 3, pattern: 'dot', color: '#F4C7C3', color2: '#FFFFFF', opacity: .88, tapeId: null},
+  polaroid: {w: 62, h: 74, fs: 3.6, src: null, caption: ''},
+  postcard: {w: 120, h: 78, fs: 3.4, message: '', to1: '', to2: '', to3: '', src: null},
+  stamp: {w: 32, h: 32, fs: 3, label: 'POST', text: '', color: '#B5483B'},
+  postit: {w: 55, h: 55, fs: 4, text: '', color: '#FFE98A'},
+  border: {w: 120, h: 160, fs: 3, style: 'solid', color: '#8C7A6B', width: 1, radius: 3}
+};
+// New elements start with text in the chosen language (what you type is never translated).
+const ZH_DEFAULTS = {title: {text: '我的手帳'}, field: {label: '姓名'}, stars: {label: '評分'}, choice: {label: '性別', options: ['男', '女']},
+  receipt: {head: '發票', items: [{name: '馬鈴薯', qty: '5', unit: 'g'}, {name: '牛奶', qty: '5', unit: 'ml'}], footer: '謝謝惠顧'}, stamp: {label: '郵戳'}};
+// Boxes that follow their content: height grows with text/rows; some also shrink-wrap their width.
+const AUTO_H = new Set(['todo', 'schedule', 'table', 'receipt', 'textbox', 'quote', 'field', 'title', 'stars', 'choice']);
+const AUTO_W = new Set(['title', 'stars', 'choice']);
+const FONTS = [["Nunito, 'Iansui', sans-serif", 'Rounded'], ["'Iansui', 'LXGW WenKai TC', cursive", 'Handwriting (Chinese)'], ["Caveat, 'Iansui', cursive", 'Handwriting (script)'],
+  ["'Patrick Hand', 'Iansui', cursive", 'Handwriting (print)'], ["'Indie Flower', 'Iansui', cursive", 'Handwriting (marker)'], ["'LXGW WenKai TC', serif", 'WenKai'], ["'Noto Serif TC', serif", 'Serif'], ["'Courier Prime', 'Iansui', monospace", 'Typewriter']];
+const FONTABLE = new Set(['textbox', 'quote', 'field', 'todo', 'schedule', 'stars', 'choice', 'table', 'receipt', 'postit', 'postcard', 'polaroid', 'calMonth', 'calTable', 'calWeek', 'calDate']);
+const fontCss = el => FONTABLE.has(el.type) && el.font ? `--ff:${el.font};font-family:${el.font};` : '';
+const FILLABLE = new Set(['textbox', 'title', 'quote', 'field', 'todo', 'schedule', 'stars', 'choice', 'table']);
+const fillCss = el => FILLABLE.has(el.type) && el.bgOn ? `background:${hexA(el.bgColor || '#FFF1C9', el.bgAlpha ?? 1)};padding:.45em .6em;border-radius:${el.bgRadius ?? .4}em;` : '';
+const FREE_ROT = new Set(['ink', 'anim', 'sticker', 'image', 'tape', 'polaroid', 'postcard', 'stamp', 'postit', 'title']);
+function addElement(type, extra = {}) {
+  const p = curPage(); const d = structuredClone(DEFAULTS[type]);
+  if (L === 'zh' && ZH_DEFAULTS[type]) Object.assign(d, structuredClone(ZH_DEFAULTS[type]));
+  Object.assign(d, extra);
+  const secs = sections(p), pos = placeFor(p, type, d, secs);
+  if (type === 'stamp' && !d.text) d.text = fmtStamp();
+  if (type === 'table' && !d.cells.length) d.cells = Array.from({length: d.rows}, () => Array(d.cols).fill(''));
+  const el = {id: uuid(), type, x: pos.x, y: pos.y, rot: type === 'tape' ? -.08 : type === 'stamp' ? -.15 : 0, z: type === 'border' ? Math.min(0, ...p.elements.map(e => e.z)) - 1 : Math.max(0, ...p.elements.map(e => e.z)) + 1, ...d};
+  p.elements.push(el); S.sel = el.id; S.ptab = 'edit'; savePage(p); render();
+  return el;
+}
+
+/** Find a free spot: fill each layout part top to bottom, then the next part; borders frame the next part. */
+function placeFor(p, type, d, secs) {
+  if (type === 'border') { const used = p.elements.filter(e => e.type === 'border').length, [x, y, w, h] = secs[used % secs.length]; d.w = w; d.h = h; return {x, y}; }
+  const solid = p.elements.filter(e => e.type !== 'border' && e.type !== 'tape');
+  const hit = (x, y, w, h) => solid.some(e => x < e.x + e.w && x + w > e.x && y < e.y + e.h && y + h > e.y);
+  for (const [sx, sy, sw, sh] of secs) {
+    const s = Math.min(1, sw / d.w, sh / d.h), w = d.w * s, h = d.h * s;
+    for (let y = sy; y + h <= sy + sh + .01; y += 2) for (const x of [sx, sx + (sw - w) / 2, sx + sw - w]) if (!hit(x, y, w, h)) { d.w = w; d.h = h; return {x, y}; }
+  }
+  const [sx, sy, sw, sh] = secs[0], s = Math.min(1, sw / d.w, sh / d.h); d.w *= s; d.h *= s;
+  const n = p.elements.length % 8; return {x: sx + (sw - d.w) / 2 + n * 3, y: sy + n * 3};
+}
+
+// ----- element HTML (sizes in px from mm via k) -----
+function monthCells(y, m) { const first = new Date(y, m, 1), lead = (first.getDay() + 6) % 7, n = new Date(y, m + 1, 0).getDate(), cells = []; for (let i = 0; i < 42; i++) { const d = i - lead + 1; cells.push(d >= 1 && d <= n ? d : null); } return cells.slice(0, Math.ceil((lead + n) / 7) * 7); }
+const ce = (path, val, ph, tag = 'span', cls = '') => `<${tag} contenteditable="true" spellcheck="false" data-k="${path}" data-ph="${esc(ph || '')}" class="${cls}">${esc(val || '')}</${tag}>`;
+function elInner(el) {
+  const p = curPage();
+  switch (el.type) {
+    case 'sticker': { const s = stickerById(el.stickerId); return `<div class="imgbox" style="background-image:url('${esc(s ? s.url : '')}');background-size:contain"></div>`; }
+    case 'image': return `<div class="imgbox" style="background-image:url('${esc(el.src)}');background-size:cover;border-radius:2px"></div>`;
+    case 'ink': return `<canvas class="fill" data-paint="ink"></canvas>`;
+    case 'anim': return `<img src="${esc(el.src)}" alt="" draggable="false" style="width:100%;height:100%;object-fit:contain;pointer-events:none">`;
+    case 'title': return `<div class="ttl" style="font-family:${el.font};color:${esc(el.color)};justify-content:${el.align === 'left' ? 'flex-start' : el.align === 'right' ? 'flex-end' : 'center'};font-weight:${el.weight}">${ce('text', el.text, 'Title')}</div>`;
+    case 'calMonth': {
+      const cells = el.fill ? monthCells(el.year, el.month) : Array(35).fill(null);
+      return `<div class="calm" style="color:${esc(el.color)}"><div class="h">${el.fill ? monthTitle(el.year, el.month) : ce('head', el.head, 'Month ________')}</div><div class="wd">${WD.map((d, i) => `<span>${wdShort(i)}</span>`).join('')}</div><div class="gr">${cells.map(d => `<span>${d ?? ''}</span>`).join('')}</div></div>`;
+    }
+    case 'calBold': {
+      const first = new Date(el.year, el.month, 1), start = el.sundayFirst ? 0 : 1, lead = (first.getDay() - start + 7) % 7, n = new Date(el.year, el.month + 1, 0).getDate();
+      const cells = el.fill ? Array.from({length: Math.ceil((lead + n) / 7) * 7}, (_, i) => { const d = i - lead + 1; return d >= 1 && d <= n ? d : ''; }) : Array(35).fill('');
+      const wdEn = ['SU', 'MO', 'TU', 'WE', 'TH', 'FR', 'SA'], wdZh = '日一二三四五六', heads = Array.from({length: 7}, (_, i) => L === 'zh' ? wdZh[(i + start) % 7] : wdEn[(i + start) % 7]);
+      const zhMonth = ['一', '二', '三', '四', '五', '六', '七', '八', '九', '十', '十一', '十二'][el.month] + '月';
+      const title = L === 'zh' ? (el.showYear ? `${el.year}年${zhMonth}` : zhMonth) : (el.showYear ? `${MONTHS[el.month]} ${el.year}` : MONTHS[el.month]);
+      const wt = el.weight || 800;
+      return `<div class="calb" style="color:${esc(el.color)};font-weight:${wt};--hw:${wt >= 700 ? 800 : wt <= 300 ? 400 : 500}"><div class="h">${el.fill ? title : ce('head', el.head, 'Month')}</div><div class="wd">${heads.map(h => `<span>${h}</span>`).join('')}</div><div class="gr">${cells.map(d => `<span>${d}</span>`).join('')}</div></div>`;
+    }
+    case 'calTable': {
+      const n = el.fill ? new Date(el.year, el.month + 1, 0).getDate() : 31;
+      const rows = Array.from({length: n}, (_, i) => { const dt = new Date(el.year, el.month, i + 1); return `<tr><td>${el.fill ? i + 1 : ''}</td><td>${el.fill ? wdShort((dt.getDay() + 6) % 7) : ''}</td><td>${ce('notes.' + i, (el.notes || [])[i], '', 'div', 'cell')}</td></tr>`; }).join('');
+      return `<table class="calt" style="color:${esc(el.color)}"><colgroup><col style="width:14%"><col style="width:16%"><col></colgroup><tr><th colspan="3" style="font-size:.95em">${el.fill ? monthTitle(el.year, el.month) : ce('head', el.head, 'Month ________')}</th></tr>${rows}</table>`;
+    }
+    case 'calDate': { const d = parseKey(el.date); return `<div class="cald" style="color:${esc(el.color)}">${el.fill ? `<div><span style="font-size:.9em;letter-spacing:.1em">${L === 'zh' ? monthTitle(d.getFullYear(), d.getMonth()) : MONTHS[d.getMonth()].toUpperCase() + ' ' + d.getFullYear()}</span><b>${d.getDate()}</b><span>${wdLong(d.getDay())}</span></div>` : `<div><span>Date</span><b style="font-size:2em">${ce('dd', el.dd, '__')} / ${ce('mm', el.mm, '__')}</b></div>`}</div>`; }
+    case 'calWeek': { const s = parseKey(el.start); return `<div class="calw" style="color:${esc(el.color)}"><div style="font-weight:800;font-size:1.15em;margin-bottom:.3em">${el.fill ? (L === 'zh' ? `${s.getFullYear()}年${s.getMonth() + 1}月${s.getDate()}日起一週` : `Week of ${s.getDate()} ${MONTHS[s.getMonth()].slice(0, 3)} ${s.getFullYear()}`) : ce('head', el.head, 'Week ________')}</div><div class="gr">${WD.map((w, i) => { const d = new Date(s.getFullYear(), s.getMonth(), s.getDate() + i); return `<div><b>${L === 'zh' ? '週' + wdShort(i) : w}${el.fill ? ' ' + d.getDate() + '/' + (d.getMonth() + 1) : ''}</b>${ce('days.' + i, (el.days || [])[i], '', 'div')}</div>`; }).join('')}<div><b>Notes</b>${ce('days.7', (el.days || [])[7], '', 'div')}</div></div></div>`; }
+    case 'table': return `<table class="ntable" style="color:${esc(el.color)}">${el.cells.map((r, i) => `<tr>${r.map((v, j) => `<td class="${el.header && i === 0 ? 'hd' : ''}">${ce(`cells.${i}.${j}`, v, '', 'div', 'cell')}</td>`).join('')}</tr>`).join('')}</table>`;
+    case 'todo': return `<div class="todo" style="color:${esc(el.color)}">${el.items.map((it, i) => `<div class="it${it.done ? ' done' : ''}"><span class="cb" data-cb="${i}" role="checkbox" aria-checked="${it.done}">${it.done ? '✓' : ''}</span>${ce(`items.${i}.t`, it.t, i === 0 ? 'To do (Enter adds a new line)' : 'To do', 'span')}</div>`).join('')}</div>`;
+    case 'field': return `<div class="fld" style="color:${esc(el.color)}">${ce('label', el.label, 'Label')}<span>:</span>${ce('value', el.value, '', 'span', 'v')}</div>`;
+    case 'stars': return `<div class="stars" style="color:${esc(el.color)}">${ce('label', el.label, 'Label')}<span>:</span>${[1, 2, 3, 4, 5].map(i => `<span class="s" data-star="${i}" style="color:${esc(el.starColor)}">${el.value >= i ? '★' : '☆'}</span>`).join('')}</div>`;
+    case 'choice': return `<div class="choice" style="color:${esc(el.color)}">${ce('label', el.label, 'Label')}<span>:</span>${el.options.map((o, i) => `<span class="opt"><i data-opt="${i}" class="${el.selected === i ? 'on' : ''}"></i>${ce('options.' + i, o, 'Option')}</span>`).join('<span>/</span>')}</div>`;
+    case 'quote': return `<div class="quote" style="color:${esc(el.color)}"><div class="q">“${ce('text', el.text, 'Your quote')}”</div><div class="a">— ${ce('author', el.author, 'author')}</div></div>`;
+    case 'schedule': return `<div class="sched" style="color:${esc(el.color)};--tw:${el.tw || 5}em">${el.rows.map((r, i) => `<div class="sr">${ce(`rows.${i}.time`, r.time, '00:00', 'span', 'tm')}<span class="rail"><span class="ln" style="background:${esc(el.dot)}"></span><span class="dot" style="background:${esc(el.dot)}"></span></span>${ce(`rows.${i}.text`, r.text, 'Activity', 'span', 'tx')}</div>`).join('')}</div>`;
+    case 'textbox': return `<div class="textbox" style="color:${esc(el.color)}">${ce('text', el.text, 'Write here…', 'div', 'fill')}</div>`;
+    case 'receipt': return `<div class="rcpt"><canvas class="zt" data-zig="top"></canvas><div class="hd">${ce('head', el.head, 'RECEIPT')}</div><div style="text-align:center;font-size:.85em">${ce('date', el.date, 'date')}</div>
+      <div style="overflow:hidden"><div class="dash"></div>${el.items.map((it, i) => `<div class="ln">${ce(`items.${i}.name`, it.name, 'item')}${ce(`items.${i}.qty`, it.qty, '0')}${ce(`items.${i}.unit`, it.unit, 'g')}</div>`).join('')}<div class="dash"></div></div><div class="ft">${ce('footer', el.footer, '')}</div><canvas class="zb" data-zig="bottom"></canvas></div>`;
+    case 'tape': return `<canvas class="fill" data-paint="tape"></canvas>`;
+    case 'polaroid': return `<div class="pola"><div class="ph" style="${el.src ? `background-image:url('${esc(el.src)}')` : ''}">${el.src ? '' : '<div class="noexp" style="height:100%;display:grid;place-items:center;font-size:.8em;color:#9a8b7d;text-align:center">Edit → choose photo</div>'}</div><div class="cap">${ce('caption', el.caption, 'caption')}</div></div>`;
+    case 'postcard': return `<div class="pcard"><div class="msg">${ce('message', el.message, 'Dear…', 'div', 'fill')}</div><div class="rt"><div class="stampbox" style="${el.src ? `background-image:url('${esc(el.src)}');border-style:solid` : ''}">${el.src ? '' : '<span class="noexp">STAMP</span>'}</div><div class="addr">${ce('to1', el.to1, '', 'div')}${ce('to2', el.to2, '', 'div')}${ce('to3', el.to3, '', 'div')}</div></div></div>`;
+    case 'stamp': return `<div class="tstamp" style="color:${esc(el.color)}"><div><small>${ce('label', el.label, 'POST')}</small><div class="d">${ce('text', el.text || fmtStamp(), 'DATE')}</div><small>${esc(timeStamp(el))}</small></div></div>`;
+    case 'postit': return `<div class="postit" style="background:${esc(el.color)}">${ce('text', el.text, 'Note…', 'div', 'fill')}</div>`;
+    case 'border': return `<div class="fill" style="border:${el.width}mm ${el.style} ${esc(el.color)};border-radius:${el.radius}mm;pointer-events:none"></div>`;
+  }
+  return '';
+}
+const hexA = (hex, a) => { const m = /^#?([\da-f]{2})([\da-f]{2})([\da-f]{2})$/i.exec(hex || ''); return m ? `rgba(${parseInt(m[1], 16)},${parseInt(m[2], 16)},${parseInt(m[3], 16)},${a})` : hex; };
+function fmtStamp() { const d = new Date(); return L === 'zh' ? `${d.getFullYear()}.${pad(d.getMonth() + 1)}.${pad(d.getDate())}` : `${pad(d.getDate())} ${MONTHS[d.getMonth()].slice(0, 3).toUpperCase()} ${d.getFullYear()}`; }
+const monthTitle = (y, m) => L === 'zh' ? `${y}年${m + 1}月` : `${MONTHS[m]} ${y}`;
+const wdShort = i => L === 'zh' ? '一二三四五六日'[i] : WD[i];
+const wdLong = jsDay => L === 'zh' ? '星期' + '日一二三四五六'[jsDay] : ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'][jsDay];
+const pageLabel = n => L === 'zh' ? `第 ${n} 頁` : `Page ${n}`;
+function timeStamp(el) { return el.time || ''; }
+
+function renderStudio(app) {
+  const p = curPage(); if (!p) { app.innerHTML = '<p class="hint">Loading pages…</p>'; return; }
+  const idx = S.pages.indexOf(p);
+  app.innerHTML = `<div class="studio">
+    <aside class="panel card" id="panel"></aside>
+    <section>
+      <div class="pagesbar">${S.pages.map((q, i) => `<button class="chip" data-notr data-act="goto-page" data-id="${esc(q.id)}" aria-pressed="${q.id === p.id}">${esc(q.name || pageLabel(i + 1))}</button>`).join('')}
+        <button class="chip" data-act="new-page">+ New page</button><span style="flex:1"></span>
+        <button class="btn small" data-act="dup-page">Duplicate</button><button class="btn small" data-act="del-page" ${S.pages.length < 2 ? 'disabled' : ''}>Delete page</button>
+        <span class="row" style="gap:4px"><button class="btn small" data-act="zoom" data-d="-1" aria-label="Zoom out">−</button><span class="hint" id="zv">${Math.round(S.zoom * 100)}%</span><button class="btn small" data-act="zoom" data-d="1" aria-label="Zoom in">+</button></span>
+        <button class="btn small" data-act="export-png">Save PNG</button><button class="btn small primary" data-act="export-pdf">Save PDF</button></div>
+      <div class="seltools" id="seltools"></div>
+      <div class="stage"><div id="pageWrap"></div></div>
+    </section></div>`;
+  renderPanel(); renderPage(); renderSelTools();
+}
+let pageRO = null, kNow = 3;
+function renderPage() {
+  const wrap = $('#pageWrap'), p = curPage(); if (!wrap || !p) return;
+  const avail = Math.min(wrap.clientWidth, 760), k = kNow = Math.max(1.2, avail / p.w * S.zoom);
+  wrap.classList.toggle('zoomed', S.zoom > 1);
+  const W = p.w * k, H = p.h * k;
+  const secs = sections(p).map(([x, y, w, h]) => `<div class="guide" style="left:${x * k}px;top:${y * k}px;width:${w * k}px;height:${h * k}px"></div>`).join('');
+  const els = [...p.elements].sort((a, b) => a.z - b.z).map(el => `<div class="el${S.sel === el.id ? ' sel' : ''}" data-id="${esc(el.id)}" style="left:${el.x * k}px;top:${el.y * k}px;width:${AUTO_W.has(el.type) ? 'max-content' : el.w * k + 'px'};height:${AUTO_H.has(el.type) ? 'auto' : el.h * k + 'px'};transform:rotate(${el.rot || 0}rad);z-index:${el.z + 1};font-size:${el.fs * k}px;${fillCss(el)}${fontCss(el)}">${elInner(el)}${S.sel === el.id ? `<span class="hdl mv" data-h="mv" title="Drag to move" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18M3 12h18M12 3l-3 3M12 3l3 3M12 21l-3-3M12 21l3-3M3 12l3-3M3 12l3 3M21 12l-3-3M21 12l-3 3"/></svg></span><span class="hdl se" data-h="se" aria-hidden="true"></span>${FREE_ROT.has(el.type) ? '<span class="hdl rot" data-h="rot" aria-hidden="true"></span>' : ''}` : ''}</div>`).join('');
+  wrap.innerHTML = `<div class="pg" id="pg" style="width:${W}px;height:${H}px;background:${esc(p.bg)}"><canvas class="bgc"></canvas>${secs}${els}</div>`;
+  paintBg($('#pg canvas.bgc'), p, k);
+  paintAll(k);
+  syncAuto(k); document.fonts.ready.then(() => { if ($('#pg')) syncAuto(kNow); });
+  if (S.draw) drawOverlay();
+  bindPage();
+  if (!pageRO) { pageRO = new ResizeObserver(() => { if (S.tab === 'planner' && !S.dragging && Math.abs(Math.min($('#pageWrap')?.clientWidth || 0, 760) / (curPage()?.w || 1) * S.zoom - kNow) > .05) { const a = document.activeElement; if (!(a && a.isContentEditable)) renderPage(); } }); }
+  pageRO.disconnect(); pageRO.observe(wrap);
+}
+function paintBg(cv, p, k) {
+  const dpr = Math.min(2, window.devicePixelRatio || 1), W = p.w * k, H = p.h * k; cv.width = W * dpr; cv.height = H * dpr;
+  const x = cv.getContext('2d'); x.scale(dpr, dpr); const s = p.spacing * k; x.strokeStyle = x.fillStyle = p.ink; x.lineWidth = Math.max(.6, .18 * k);
+  const off = (Math.min(p.w, p.h) * .07 * k) % s;
+  if (p.style === 'dots') for (let yy = off; yy < H; yy += s) for (let xx = off; xx < W; xx += s) { x.beginPath(); x.arc(xx, yy, Math.max(.7, .3 * k), 0, Math.PI * 2); x.fill(); }
+  if (p.style === 'lines' || p.style === 'grid') for (let yy = off; yy < H; yy += s) { x.beginPath(); x.moveTo(0, yy); x.lineTo(W, yy); x.stroke(); }
+  if (p.style === 'vlines' || p.style === 'grid') for (let xx = off; xx < W; xx += s) { x.beginPath(); x.moveTo(xx, 0); x.lineTo(xx, H); x.stroke(); }
+}
+function paintAll(k) {
+  const p = curPage();
+  document.querySelectorAll('#pg .el').forEach(node => {
+    const el = p.elements.find(e => e.id === node.dataset.id); if (!el) return;
+    const t = node.querySelector('canvas[data-paint=tape]'); if (t) paintTape(t, el, el.w * k, el.h * k);
+    const ik = node.querySelector('canvas[data-paint=ink]'); if (ik) paintInk(ik, el, k);
+    node.querySelectorAll('canvas[data-zig]').forEach(cv => { const w = cv.clientWidth, h = cv.clientHeight, dpr = 2; cv.width = w * dpr; cv.height = h * dpr; const x = cv.getContext('2d'); x.scale(dpr, dpr); x.fillStyle = '#fff'; const z = h; x.beginPath(); if (cv.dataset.zig === 'top') { x.moveTo(0, h); for (let xx = 0; xx <= w + z; xx += z) { x.lineTo(xx + z / 2, 0); x.lineTo(xx + z, h); } } else { x.moveTo(0, 0); for (let xx = 0; xx <= w + z; xx += z) { x.lineTo(xx + z / 2, h); x.lineTo(xx + z, 0); } } x.closePath(); x.fill(); });
+  });
+}
+/** Store the measured size of content-sized boxes so placement, collisions and exports stay right. */
+function syncAuto(k) {
+  const p = curPage(); if (!p) return; let changed = false;
+  document.querySelectorAll('#pg .el').forEach(n => {
+    const el = p.elements.find(e => e.id === n.dataset.id); if (!el) return;
+    if (AUTO_H.has(el.type)) { const h = n.offsetHeight / k; if (h > 0 && Math.abs(h - el.h) > .3) { el.h = h; changed = true; } }
+    if (AUTO_W.has(el.type)) { const w = n.offsetWidth / k; if (w > 0 && Math.abs(w - el.w) > .3) { el.w = w; changed = true; } }
+  });
+  if (changed) savePage(p);
+}
+// ----- hand drawing on the page -----
+function inkPath(x, pts, sx, sy) {
+  x.beginPath(); x.moveTo(pts[0][0] * sx, pts[0][1] * sy);
+  if (pts.length === 1) { x.lineTo(pts[0][0] * sx + .01, pts[0][1] * sy); return; }
+  for (let i = 1; i < pts.length - 1; i++) { const mx = (pts[i][0] + pts[i + 1][0]) / 2, my = (pts[i][1] + pts[i + 1][1]) / 2; x.quadraticCurveTo(pts[i][0] * sx, pts[i][1] * sy, mx * sx, my * sy); }
+  const l = pts.at(-1); x.lineTo(l[0] * sx, l[1] * sy);
+}
+function strokeInk(x, st, sx, sy, scaleW) {
+  x.save(); x.globalAlpha = st.a ?? 1; x.globalCompositeOperation = st.hl ? 'multiply' : 'source-over';
+  x.strokeStyle = st.c; x.lineWidth = st.w * scaleW; x.lineCap = st.hl ? 'butt' : 'round'; x.lineJoin = 'round';
+  inkPath(x, st.pts, sx, sy); x.stroke(); x.restore();
+}
+function paintInk(cv, el, k) {
+  const dpr = Math.min(2, window.devicePixelRatio || 1), W = el.w * k, H = el.h * k; cv.width = Math.max(2, W * dpr); cv.height = Math.max(2, H * dpr);
+  const x = cv.getContext('2d'); x.scale(dpr, dpr);
+  const sx = W / el.ow, sy = H / el.oh;
+  for (const st of el.strokes) strokeInk(x, st, sx, sy, Math.sqrt(sx * sy));
+}
+const INK_COLOURS = ['#2A211B', '#E0533D', '#F2A33A', '#5BAE6A', '#3E8ED0', '#8E6BCF', '#E58FA8', '#FFFFFF'];
+function startDraw() { S.sel = null; S.draw = S.draw || {tool: 'pen', color: '#2A211B', size: .8, strokes: []}; S.draw.strokes = []; renderPage(); renderSelTools(); renderPanel(); }
+function finishDraw() {
+  const d = S.draw; S.draw = null; if (!d || !d.strokes.length) { renderPage(); renderSelTools(); return; }
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  for (const st of d.strokes) for (const [x, y] of st.pts) { const r = st.w / 2; x0 = Math.min(x0, x - r); y0 = Math.min(y0, y - r); x1 = Math.max(x1, x + r); y1 = Math.max(y1, y + r); }
+  const w = Math.max(2, x1 - x0), h = Math.max(2, y1 - y0);
+  const strokes = d.strokes.map(st => ({...st, pts: st.pts.map(([x, y]) => [+(x - x0).toFixed(2), +(y - y0).toFixed(2)])}));
+  const p = curPage(), el = {id: uuid(), type: 'ink', x: x0, y: y0, w, h, ow: w, oh: h, rot: 0, fs: 3, strokes, z: Math.max(0, ...p.elements.map(e => e.z)) + 1};
+  p.elements.push(el); S.sel = el.id; S.ptab = 'edit'; savePage(p); render();
+}
+function drawOverlay() {
+  const pgEl = $('#pg'); if (!pgEl || !S.draw) return;
+  let cv = pgEl.querySelector('.inkov'); if (!cv) { cv = document.createElement('canvas'); cv.className = 'inkov'; pgEl.appendChild(cv); bindInk(cv); }
+  const dpr = Math.min(2, window.devicePixelRatio || 1), W = pgEl.clientWidth, H = pgEl.clientHeight;
+  if (cv.width !== Math.round(W * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
+  const x = cv.getContext('2d'); x.setTransform(dpr, 0, 0, dpr, 0, 0); x.clearRect(0, 0, W, H);
+  for (const st of S.draw.strokes) strokeInk(x, st, kNow, kNow, kNow);
+}
+function bindInk(cv) {
+  let st = null;
+  const at = e => { const r = cv.getBoundingClientRect(); return [+((e.clientX - r.left) / kNow).toFixed(2), +((e.clientY - r.top) / kNow).toFixed(2)]; };
+  const segDist = (p, a, b) => { const dx = b[0] - a[0], dy = b[1] - a[1], L = dx * dx + dy * dy; const t = L ? Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / L)) : 0; return Math.hypot(p[0] - a[0] - t * dx, p[1] - a[1] - t * dy); };
+  const hits = (s2, pt) => { const r = Math.max(2.5, s2.w / 2 + 1.5); if (s2.pts.length === 1) return Math.hypot(s2.pts[0][0] - pt[0], s2.pts[0][1] - pt[1]) < r; for (let i = 1; i < s2.pts.length; i++) if (segDist(pt, s2.pts[i - 1], s2.pts[i]) < r) return true; return false; };
+  const eraseAt = pt => { const d = S.draw, before = d.strokes.length; d.strokes = d.strokes.filter(s2 => !hits(s2, pt)); if (d.strokes.length !== before) drawOverlay(); };
+  cv.addEventListener('pointerdown', e => {
+    e.preventDefault(); e.stopPropagation(); cv.setPointerCapture(e.pointerId); const d = S.draw; if (!d) return;
+    if (d.tool === 'eraser') { st = {erasing: true}; eraseAt(at(e)); return; }
+    st = d.tool === 'hl' ? {c: d.color, w: Math.max(3, d.size * 6), a: .38, hl: true, pts: [at(e)]} : {c: d.color, w: d.size, a: 1, pts: [at(e)]};
+    d.strokes.push(st); drawOverlay();
+  });
+  cv.addEventListener('pointermove', e => {
+    if (!st) return; const p = at(e);
+    if (st.erasing) { eraseAt(p); return; }
+    const l = st.pts.at(-1); if (Math.hypot(p[0] - l[0], p[1] - l[1]) >= .35) { st.pts.push(p); drawOverlay(); }
+  });
+  const end = () => { st = null; renderSelTools(); };
+  cv.addEventListener('pointerup', end); cv.addEventListener('pointercancel', end);
+}
+function selEl() { const p = curPage(); return p && p.elements.find(e => e.id === S.sel); }
+function renderSelTools() {
+  const t = $('#seltools'); if (!t) return;
+  if (S.draw) { const d = S.draw;
+    t.innerHTML = `<div class="drawbar"><button class="chip" data-act="dr-tool" data-t="pen" aria-pressed="${d.tool === 'pen'}">Pen</button><button class="chip" data-act="dr-tool" data-t="hl" aria-pressed="${d.tool === 'hl'}">Highlighter</button><button class="chip" data-act="dr-tool" data-t="eraser" aria-pressed="${d.tool === 'eraser'}">Eraser</button>
+      <span class="swatches">${INK_COLOURS.map(c => `<button class="sw" data-act="dr-colour" data-c="${c}" style="background:${c};width:26px;height:26px" aria-pressed="${d.color === c && d.tool !== 'eraser'}" aria-label="${c}"></button>`).join('')}<input type="color" data-df="color" value="${esc(d.color)}" aria-label="Custom colour" style="width:34px;height:30px"></span>
+      <label class="row hint" style="gap:6px">Thickness <input type="range" min="0.3" max="3" step="0.1" data-df="size" value="${d.size}" style="width:90px"></label>
+      <button class="btn small" data-act="dr-undo" ${d.strokes.length ? '' : 'disabled'}>Undo</button><button class="btn small primary" data-act="dr-done">Done</button></div>`;
+    return; }
+  const el = selEl();
+  t.innerHTML = el ? `<button class="btn small" data-act="el-front">Bring forward</button><button class="btn small" data-act="el-back">Send back</button><button class="btn small" data-act="el-dup">Duplicate</button>${FREE_ROT.has(el.type) ? '<button class="btn small" data-act="el-straight">Straighten</button>' : ''}<button class="btn small" data-act="el-del">Delete</button>`
+    : '<button class="btn small" data-act="dr-start">✎ Draw</button><span class="hint">Tap an element to select it · drag the ✥ handle or its edge to move · type straight onto the page</span>';
+}
+
+// ----- page gestures -----
+function bindPage() {
+  const pg = $('#pg'); if (!pg) return;
+  const p = curPage(); let g = null; const pts = new Map();
+  pg.addEventListener('pointerdown', e => {
+    if (S.draw || e.target.classList.contains('inkov')) return;
+    const node = e.target.closest('.el');
+    const interactive = e.target.closest('[contenteditable],[data-cb],[data-star],[data-opt]');
+    if (!node) { if (S.sel) { S.sel = null; renderPage(); renderSelTools(); renderPanel(); } return; }
+    const el = p.elements.find(x => x.id === node.dataset.id); if (!el) return;
+    const hd = e.target.closest('.hdl');
+    if (interactive && !hd) { if (S.sel !== el.id) { S.sel = el.id; markSel(node, el); renderSelTools(); S.ptab = 'edit'; renderPanel(); } return; }
+    if (!g) {
+      const h = hd && hd.dataset.h !== 'mv' ? hd.dataset.h : 'move';
+      g = {el, node, h, sx: el.x, sy: el.y, sw: el.w, sh: el.h, sr: el.rot || 0, sfs: el.fs, moved: false};
+      if (S.sel !== el.id) { S.sel = el.id; S.ptab = 'edit'; markSel(node, el); renderSelTools(); renderPanel(); }
+      S.dragging = true;
+    }
+    pg.setPointerCapture(e.pointerId); pts.set(e.pointerId, {x: e.clientX, y: e.clientY});
+    const a = [...pts.values()]; g.cx = a.reduce((s, q) => s + q.x, 0) / a.length; g.cy = a.reduce((s, q) => s + q.y, 0) / a.length; g.sx = el.x; g.sy = el.y; g.sw = el.w; g.sh = el.h; g.sr = el.rot || 0; g.sfs = el.fs;
+    if (a.length > 1) { g.d = Math.hypot(a[1].x - a[0].x, a[1].y - a[0].y) || 1; g.ang = Math.atan2(a[1].y - a[0].y, a[1].x - a[0].x); }
+    const r = g.node.getBoundingClientRect(); g.ocx = r.left + r.width / 2; g.ocy = r.top + r.height / 2; g.a0 = Math.atan2(e.clientY - g.ocy, e.clientX - g.ocx);
+    e.preventDefault();
+  });
+  pg.addEventListener('pointermove', e => {
+    if (!g || !pts.has(e.pointerId)) return; pts.set(e.pointerId, {x: e.clientX, y: e.clientY});
+    const el = g.el, a = [...pts.values()], k = kNow, cx = a.reduce((s, q) => s + q.x, 0) / a.length, cy = a.reduce((s, q) => s + q.y, 0) / a.length;
+    const dx = (cx - g.cx) / k, dy = (cy - g.cy) / k; if (Math.hypot(dx, dy) > .5) g.moved = true;
+    if (a.length > 1 && FREE_ROT.has(el.type) && AUTO_W.has(el.type)) { const f = Math.hypot(a[1].x - a[0].x, a[1].y - a[0].y) / g.d; el.fs = clamp(g.sfs * f, 1.5, 40); el.x = g.sx + dx; el.y = g.sy + dy; el.rot = g.sr + Math.atan2(a[1].y - a[0].y, a[1].x - a[0].x) - g.ang; }
+    else if (a.length > 1 && FREE_ROT.has(el.type)) { const f = Math.hypot(a[1].x - a[0].x, a[1].y - a[0].y) / g.d; el.w = clamp(g.sw * f, 5, p.w * 1.5); el.h = clamp(g.sh * f, 4, p.h * 1.5); el.x = g.sx + (g.sw - el.w) / 2 + dx; el.y = g.sy + (g.sh - el.h) / 2 + dy; el.rot = g.sr + Math.atan2(a[1].y - a[0].y, a[1].x - a[0].x) - g.ang; }
+    else if (g.h === 'se' && AUTO_W.has(el.type)) { const c = Math.cos(-g.sr), s = Math.sin(-g.sr), ldx = dx * c - dy * s, ldy = dx * s + dy * c; const f = Math.max(.1, ((g.sw + ldx) / g.sw + (g.sh + ldy) / g.sh) / 2); el.fs = clamp(g.sfs * f, 1.5, 40); }
+    else if (g.h === 'se' && AUTO_H.has(el.type)) { const c = Math.cos(-g.sr), s = Math.sin(-g.sr), ldx = dx * c - dy * s; el.w = Math.max(10, g.sw + ldx); }
+    else if (g.h === 'se') { const c = Math.cos(-g.sr), s = Math.sin(-g.sr), ldx = dx * c - dy * s, ldy = dx * s + dy * c; if (el.type === 'sticker' || el.type === 'stamp' || el.type === 'anim' || el.type === 'ink') { const f = Math.max((g.sw + ldx) / g.sw, (g.sh + ldy) / g.sh); el.w = Math.max(6, g.sw * f); el.h = Math.max(6, g.sh * f); } else { el.w = Math.max(6, g.sw + ldx); el.h = Math.max(4, g.sh + ldy); } }
+    else if (g.h === 'rot') { el.rot = g.sr + Math.atan2(cy - g.ocy, cx - g.ocx) - g.a0; }
+    else { el.x = g.sx + dx; el.y = g.sy + dy; }
+    const n = g.node; n.style.left = el.x * k + 'px'; n.style.top = el.y * k + 'px'; n.style.transform = `rotate(${el.rot || 0}rad)`; n.style.fontSize = el.fs * k + 'px';
+    if (!AUTO_W.has(el.type)) n.style.width = el.w * k + 'px';
+    if (!AUTO_H.has(el.type)) n.style.height = el.h * k + 'px';
+  });
+  const end = e => {
+    if (!g || !pts.has(e.pointerId)) return; pts.delete(e.pointerId);
+    if (pts.size) { const a = [...pts.values()]; g.cx = a[0].x; g.cy = a[0].y; g.sx = g.el.x; g.sy = g.el.y; g.sw = g.el.w; g.sh = g.el.h; g.sr = g.el.rot || 0; return; }
+    const moved = g.moved || g.h !== 'move'; g = null; S.dragging = false;
+    if (moved) { savePage(p); renderPage(); renderPanel(); }
+    if (S.pendingRender) { S.pendingRender = false; }
+  };
+  pg.addEventListener('pointerup', end); pg.addEventListener('pointercancel', end);
+  pg.addEventListener('click', e => {
+    const node = e.target.closest('.el'); if (!node) return; const el = p.elements.find(x => x.id === node.dataset.id); if (!el) return;
+    const cb = e.target.closest('[data-cb]'), st = e.target.closest('[data-star]'), op = e.target.closest('[data-opt]');
+    if (cb) { const it = el.items[+cb.dataset.cb]; it.done = !it.done; savePage(p); renderPage(); }
+    if (st) { const v = +st.dataset.star; el.value = el.value === v ? v - 1 : v; savePage(p); renderPage(); }
+    if (op) { const i = +op.dataset.opt; el.selected = el.selected === i ? -1 : i; savePage(p); renderPage(); }
+  });
+  pg.addEventListener('input', e => {
+    const t = e.target.closest('[data-k]'); if (!t) return; const node = t.closest('.el'); const el = p.elements.find(x => x.id === node.dataset.id); if (!el) return;
+    setPath(el, t.dataset.k, t.innerText.replace(/\n$/, '')); savePage(p); syncAuto(kNow);
+  });
+  pg.addEventListener('keydown', e => {
+    const t = e.target.closest('[data-k]'); if (!t || e.isComposing || e.keyCode === 229) return;
+    const node = t.closest('.el'), el = p.elements.find(x => x.id === node.dataset.id); if (!el) return;
+    const m = el.type === 'todo' && /^items\.(\d+)\.t$/.exec(t.dataset.k);
+    if (m && e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault(); const i = +m[1];
+      el.items[i].t = t.innerText.replace(/\n$/, '');
+      el.items.splice(i + 1, 0, {t: '', done: false});
+      const need = el.items.length * el.fs * 1.7 + el.fs * .5; if (el.h < need) el.h = need;
+      savePage(p); renderPage(); focusField(el.id, `items.${i + 1}.t`, false);
+      return;
+    }
+    if (m && e.key === 'Backspace' && !t.innerText.trim() && el.items.length > 1) {
+      e.preventDefault(); const i = +m[1];
+      el.items.splice(i, 1); savePage(p); renderPage(); focusField(el.id, `items.${Math.max(0, i - 1)}.t`, true);
+      return;
+    }
+    const sm = el.type === 'schedule' && /^rows\.(\d+)\.(time|text)$/.exec(t.dataset.k);
+    if (sm && e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault(); const i = +sm[1];
+      if (sm[2] === 'time') { el.rows[i].time = t.innerText.replace(/\n$/, ''); focusField(el.id, `rows.${i}.text`, true); return; }
+      el.rows[i].text = t.innerText.replace(/\n$/, '');
+      el.rows.splice(i + 1, 0, {time: '', text: ''});
+      const need = el.rows.length * el.fs * 2.3; if (el.h < need) el.h = need;
+      savePage(p); renderPage(); focusField(el.id, `rows.${i + 1}.time`, false); return;
+    }
+    if (sm && e.key === 'Backspace' && !t.innerText.trim() && el.rows.length > 1) {
+      const i = +sm[1], r = el.rows[i];
+      if (sm[2] === 'text' && !String(r.time || '').trim()) { e.preventDefault(); el.rows.splice(i, 1); savePage(p); renderPage(); focusField(el.id, `rows.${Math.max(0, i - 1)}.text`, true); return; }
+      if (sm[2] === 'time' && i > 0 && !String(r.text || '').trim()) { e.preventDefault(); el.rows.splice(i, 1); savePage(p); renderPage(); focusField(el.id, `rows.${i - 1}.text`, true); return; }
+    }
+    if (el.type === 'table' && e.key === 'Tab') {
+      const cm = /^cells\.(\d+)\.(\d+)$/.exec(t.dataset.k); if (!cm) return;
+      e.preventDefault(); let r = +cm[1], c = +cm[2] + (e.shiftKey ? -1 : 1);
+      if (c >= el.cols) { c = 0; r++; } if (c < 0) { c = el.cols - 1; r--; }
+      if (r >= 0 && r < el.rows) focusField(el.id, `cells.${r}.${c}`, true);
+    }
+  });
+  pg.addEventListener('paste', e => { if (e.target.closest('[contenteditable]')) { e.preventDefault(); document.execCommand('insertText', false, (e.clipboardData || window.clipboardData).getData('text')); } });
+}
+function focusField(elId, key, atEnd) {
+  const f = document.querySelector(`#pg .el[data-id="${CSS.escape(elId)}"] [data-k="${key}"]`); if (!f) return;
+  f.focus(); const r = document.createRange(); r.selectNodeContents(f); r.collapse(!atEnd ? true : false); if (atEnd) r.collapse(false);
+  const sel = window.getSelection(); sel.removeAllRanges(); sel.addRange(r);
+}
+// Mark the selected element in place (re-rendering mid-gesture would drop the pointer).
+function markSel(node, el) {
+  document.querySelectorAll('#pg .el').forEach(n => { n.classList.toggle('sel', n === node); if (n !== node) n.querySelectorAll('.hdl').forEach(h => h.remove()); });
+  if (!node.querySelector('.hdl')) node.insertAdjacentHTML('beforeend', `<span class="hdl mv" data-h="mv" title="Drag to move" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18M3 12h18M12 3l-3 3M12 3l3 3M12 21l-3-3M12 21l3-3M3 12l3-3M3 12l3 3M21 12l-3-3M21 12l-3 3"/></svg></span><span class="hdl se" data-h="se" aria-hidden="true"></span>${FREE_ROT.has(el.type) ? '<span class="hdl rot" data-h="rot" aria-hidden="true"></span>' : ''}`);
+}
+function setPath(o, path, v) { const ks = path.split('.'); let t = o; for (let i = 0; i < ks.length - 1; i++) { const k = /^\d+$/.test(ks[i]) ? +ks[i] : ks[i]; if (t[k] == null) t[k] = /^\d+$/.test(ks[i + 1]) ? [] : {}; t = t[k]; } t[/^\d+$/.test(ks.at(-1)) ? +ks.at(-1) : ks.at(-1)] = v; }
+
+// ----- panel -----
+const layoutIcon = id => { const rs = sections({w: 70, h: 100, layout: id}); return `<svg viewBox="0 0 70 100">${rs.map(([x, y, w, h]) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="2" fill="none" stroke="currentColor" stroke-width="3"/>`).join('')}</svg>`; };
+function renderPanel() {
+  const panel = $('#panel'); if (!panel) return; const p = curPage(), el = selEl();
+  const tab = S.ptab === 'edit' && !el ? 'add' : S.ptab;
+  let body = '';
+  if (tab === 'page') {
+    const sizeKey = Object.entries(SIZES).find(([, [w, h]]) => (w === p.w && h === p.h) || (w === p.h && h === p.w));
+    body = `<div class="sect">Page</div>
+      <div class="field"><label class="label" for="pname">Page name</label><input id="pname" type="text" data-pf="name" value="${esc(p.name)}" placeholder="e.g. December, Café log"></div>
+      <div class="field"><span class="label">Size</span><div class="chips">${Object.keys(SIZES).map(s => `<button class="chip" data-act="p-size" data-s="${s}" aria-pressed="${!!sizeKey && sizeKey[0] === s}">${s}</button>`).join('')}<button class="chip" data-act="p-size" data-s="custom" aria-pressed="${!sizeKey}">Custom</button></div></div>
+      <div class="two field"><div><label class="label" for="pw">Width (mm)</label><input id="pw" type="number" min="50" max="600" data-pf="w" value="${p.w}"></div><div><label class="label" for="ph">Height (mm)</label><input id="ph" type="number" min="50" max="600" data-pf="h" value="${p.h}"></div></div>
+      <div class="row field"><button class="btn small" data-act="p-rotate">Swap portrait / landscape</button></div>
+      <div class="sect">Background</div>
+      <div class="row field"><label class="row hint">Paper colour <input type="color" data-pf="bg" value="${esc(p.bg)}"></label><label class="row hint">Pattern colour <input type="color" data-pf="ink" value="${esc(p.ink)}"></label></div>
+      <div class="field"><span class="label">Style</span><div class="chips">${STYLES.map(([id, n]) => `<button class="chip" data-act="p-style" data-s="${id}" aria-pressed="${p.style === id}">${n}</button>`).join('')}</div></div>
+      ${p.style === 'plain' ? '' : `<div class="field"><label class="label" for="psp">Space between ${p.style === 'dots' ? 'dots' : 'lines'}: <span id="spv">${p.spacing} mm</span></label><input id="psp" type="range" min="2" max="20" step="0.5" data-pf="spacing" value="${p.spacing}"></div>`}
+      <div class="sect">Layout</div>
+      <div class="layouts">${LAYOUTS.map(([id, n]) => `<button data-act="p-layout" data-l="${id}" aria-pressed="${p.layout === id}" title="${n}" aria-label="${n}">${layoutIcon(id)}</button>`).join('')}</div>
+      <p class="hint">Dashed guides show the parts. New elements are placed into the next part. Guides don't appear in exports.</p>`;
+  } else if (tab === 'add') {
+    const tapes = S.stickers.filter(s => s.kind === 'tape'), sts = S.stickers.filter(s => s.kind === 'sticker');
+    const b = (t, label, extra = '') => `<button data-act="add" data-t="${t}" ${extra}>${label}</button>`;
+    const pics = S.stickers.filter(s => s.kind === 'picture').sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || '')).slice(0, 30);
+    body = `<button class="btn primary" data-act="add-pictures" style="width:100%;min-height:48px;margin-bottom:6px">＋ Add picture</button>
+      <p class="hint" style="margin:0 0 10px">You can choose several photos, drag them onto the page, or paste one.</p>
+      ${pics.length ? `<span class="label">My pictures</span><div class="tray" style="grid-template-columns:repeat(auto-fill,minmax(60px,1fr));margin-bottom:16px">${pics.map(s => `<button class="t" data-act="add-picture" data-id="${esc(s.id)}" aria-label="Add this picture" style="padding:4px"><img src="${esc(s.url)}" alt="" style="width:52px;height:52px;object-fit:cover;border-radius:6px"></button>`).join('')}</div>` : ''}
+      ${S.anims.length ? `<span class="label">My animations</span><div class="tray" style="grid-template-columns:repeat(auto-fill,minmax(60px,1fr));margin-bottom:16px">${S.anims.map(x => `<button class="t" data-act="an-place-saved" data-id="${esc(x.id)}" aria-label="Add animation" style="padding:4px"><img src="${esc(x.gifUrl)}" alt="" style="width:52px;height:52px;object-fit:contain;background:#fff;border-radius:6px"></button>`).join('')}</div>` : ''}
+      <div class="sect">Format</div><div class="addgrid">${b('title', 'Title')}${b('textbox', 'Text box')}<button data-act="dr-start">✎ Hand-draw</button></div>
+      ${sts.length ? `<span class="label">Your stickers</span><div class="tray" style="grid-template-columns:repeat(auto-fill,minmax(60px,1fr));margin-bottom:16px">${sts.map(s => `<button class="t" data-act="add-sticker" data-id="${esc(s.id)}" aria-label="Add sticker"><img src="${esc(s.url)}" alt="" style="width:46px;height:46px"></button>`).join('')}</div>` : '<p class="hint">Make stickers in the Stickers tab to place them here.</p>'}
+      <div class="sect">Calendar</div><div class="addgrid">${b('calMonth', 'Month (squares)')}${b('calBold', 'Month (bold, no lines)')}${b('calBold', 'Month (regular, no lines)', 'data-weight="400"')}${b('calTable', 'Month (row per day)')}${b('calWeek', 'Week (7 days)')}${b('calDate', 'Date only')}</div>
+      <div class="sect">Note</div><div class="addgrid">${b('table', 'Table')}${b('todo', 'To-do list')}${b('field', 'Field (Name: __)')}${b('stars', 'Star rating')}${b('choice', 'Choice (○ / ○)')}${b('quote', 'Quote')}${b('schedule', 'Time schedule')}</div>
+      <div class="sect">Food receipt</div><div class="addgrid">${b('receipt', 'Receipt')}</div>
+      <div class="sect">Design</div><div class="addgrid">${b('tape', 'Washi: dots', 'data-pat="dot"')}${b('tape', 'Washi: stripes', 'data-pat="stripe"')}${b('tape', 'Washi: diagonal', 'data-pat="diag"')}${tapes.map((t, i) => b('tape', 'My washi ' + (i + 1), `data-pat="custom" data-tape="${esc(t.id)}"`)).join('')}${b('polaroid', 'Photo frame (Polaroid)')}${b('postcard', 'Postcard')}${b('stamp', 'Timestamp')}${b('postit', 'Post-it')}${b('border', 'Border')}</div>`;
+  } else body = editPanel(el);
+  panel.innerHTML = `<div class="ptabs"><button data-act="ptab" data-t="page" aria-pressed="${tab === 'page'}">Page</button><button data-act="ptab" data-t="add" aria-pressed="${tab === 'add'}">Add</button><button data-act="ptab" data-t="edit" aria-pressed="${tab === 'edit'}" ${el ? '' : 'disabled'}>Edit</button></div><div class="pbody">${body}</div>`;
+}
+const NAMES = {ink: 'Drawing', anim: 'Animation', sticker: 'Sticker', image: 'Picture', title: 'Title', calMonth: 'Month calendar', calBold: 'Month calendar (no lines)', calTable: 'Month table', calDate: 'Date', calWeek: 'Week', table: 'Table', todo: 'To-do list', field: 'Field', stars: 'Star rating', choice: 'Choice', quote: 'Quote', textbox: 'Text box', schedule: 'Time schedule', receipt: 'Receipt', tape: 'Washi tape', polaroid: 'Photo frame', postcard: 'Postcard', stamp: 'Timestamp', postit: 'Post-it', border: 'Border'};
+function fillControls(el) {
+  return `<label class="row hint field"><input type="checkbox" data-ef="bgOn" ${el.bgOn ? 'checked' : ''} style="width:20px;height:20px"> Fill background</label>`
+      + (el.bgOn ? `<div class="field"><span class="label">Fill colour</span><div class="chips">${['#FFF1C9', '#FFD9E2', '#D8ECFF', '#DDF3D6', '#EDE3FF', '#F1E6D6', '#3A3027'].map(c => `<button class="chip" data-act="e-set" data-k="bgColor" data-v="${c}" aria-pressed="${(el.bgColor || '').toLowerCase() === c.toLowerCase()}" style="background:${c};width:34px" aria-label="${c}"></button>`).join('')}<input type="color" data-ef="bgColor" value="${esc(el.bgColor || '#FFF1C9')}" aria-label="Custom fill colour"></div></div>
+        <div class="two"><div class="field"><label class="label">Fill strength</label><input type="range" min="10" max="100" data-ef="bgAlpha" value="${Math.round((el.bgAlpha ?? 1) * 100)}"></div><div class="field"><label class="label">Rounded corners</label><input type="range" min="0" max="20" data-ef="bgRadius" value="${Math.round((el.bgRadius ?? .4) * 10)}"></div></div>` : '');
+}
+function editPanel(el) {
+  const f = (k, label, type = 'text', extra = '') => `<div class="field"><label class="label">${label}</label><input type="${type}" data-ef="${k}" value="${esc(el[k] ?? '')}" ${extra}></div>`;
+  const col = (k, label) => `<label class="row hint" style="margin:0 12px 12px 0">${label} <input type="color" data-ef="${k}" value="${esc(el[k])}"></label>`;
+  const fs = `<div class="field"><label class="label">Text size: <span id="fsv">${(+el.fs).toFixed(1)}</span> mm</label><input type="range" min="1.5" max="24" step="0.1" data-ef="fs" value="${el.fs}"></div>`;
+  let s = '';
+  const calFill = `<label class="row hint field"><input type="checkbox" data-ef="fill" ${el.fill ? 'checked' : ''} style="width:20px;height:20px"> Fill in dates automatically (untick to leave blank)</label>`;
+  switch (el.type) {
+    case 'calBold': s = calFill + (el.fill ? `<div class="field"><label class="label">Month</label><input type="month" data-ef="ym" value="${el.year}-${pad(el.month + 1)}"></div>` : '')
+      + `<div class="field"><span class="label">Week starts on</span><div class="chips"><button class="chip" data-act="e-bool" data-k="sundayFirst" data-v="1" aria-pressed="${!!el.sundayFirst}">Sunday</button><button class="chip" data-act="e-bool" data-k="sundayFirst" data-v="0" aria-pressed="${!el.sundayFirst}">Monday</button></div></div>
+      <div class="field"><span class="label">Weight</span><div class="chips">${[[800, 'Bold'], [400, 'Regular'], [300, 'Light']].map(([w, n]) => `<button class="chip" data-act="e-num" data-k="weight" data-v="${w}" aria-pressed="${(el.weight || 800) === w}">${n}</button>`).join('')}</div></div>
+      <label class="row hint field"><input type="checkbox" data-ef="showYear" ${el.showYear ? 'checked' : ''} style="width:20px;height:20px"> Show year</label>` + col('color', 'Ink'); break;
+    case 'calMonth': case 'calTable': s = calFill + (el.fill ? `<div class="field"><label class="label">Month</label><input type="month" data-ef="ym" value="${el.year}-${pad(el.month + 1)}"></div>` : '') + col('color', 'Ink'); break;
+    case 'calWeek': s = calFill + (el.fill ? f('start', 'Week starting', 'date') : '') + col('color', 'Ink'); break;
+    case 'calDate': s = calFill + (el.fill ? f('date', 'Date', 'date') : '') + col('color', 'Ink'); break;
+    case 'table': s = `<div class="two"><div class="field"><label class="label">Rows</label><input type="number" min="1" max="30" data-ef="rows" value="${el.rows}"></div><div class="field"><label class="label">Columns</label><input type="number" min="1" max="10" data-ef="cols" value="${el.cols}"></div></div><label class="row hint field"><input type="checkbox" data-ef="header" ${el.header ? 'checked' : ''} style="width:20px;height:20px"> Header row</label>` + col('color', 'Ink'); break;
+    case 'todo': s = `<div class="field"><label class="label">Number of items</label><input type="number" min="1" max="40" data-ef="count" value="${el.items.length}"></div>` + col('color', 'Ink'); break;
+    case 'choice': s = `<div class="field"><label class="label">Number of options</label><input type="number" min="2" max="6" data-ef="ocount" value="${el.options.length}"></div><p class="hint">Type the label and options straight onto the page.</p>` + col('color', 'Ink'); break;
+    case 'stars': s = col('color', 'Ink') + col('starColor', 'Stars'); break;
+    case 'schedule': s = `<div class="field"><label class="label">Number of rows</label><input type="number" min="1" max="30" data-ef="srows" value="${el.rows.length}"></div>
+      <div class="field"><label class="label">Time column width</label><input type="range" min="3" max="9" step="0.5" data-ef="tw" value="${el.tw || 5}"></div>
+      <p class="hint">Enter adds a new row · Shift+Enter starts a new line in the same row.</p>` + col('dot', 'Line colour') + col('color', 'Ink'); break;
+    case 'field': case 'quote': s = '<p class="hint">Type straight onto the page.</p>' + col('color', 'Ink'); break;
+    case 'textbox': s = '<p class="hint">Type straight onto the page.</p>' + col('color', 'Ink'); break;
+    case 'receipt': s = `<div class="field"><label class="label">Number of lines</label><input type="number" min="1" max="30" data-ef="lines" value="${el.items.length}"></div><p class="hint">Type item, amount and unit on the receipt, e.g. potato · 5 · g.</p>`; break;
+    case 'title': s = `<div class="field"><label class="label">Font</label><select data-ef="font">${[["'LXGW WenKai TC'", 'WenKai'], ...FONTS.filter(f => f[1] !== 'WenKai')].map(([v, n]) => `<option value="${esc(v)}" ${el.font === v || (el.font === 'Caveat' && v.startsWith('Caveat')) ? 'selected' : ''} style="font-family:${esc(v)}">${n}</option>`).join('')}</select></div>
+      <div class="field"><span class="label">Align</span><div class="chips">${[['left', 'Left'], ['center', 'Centre'], ['right', 'Right']].map(([a, n]) => `<button class="chip" data-act="e-set" data-k="align" data-v="${a}" aria-pressed="${el.align === a}">${n}</button>`).join('')}</div></div>` + col('color', 'Colour'); break;
+    case 'tape': s = `<div class="field"><span class="label">Pattern</span><div class="chips">${[['dot', 'Dots'], ['stripe', 'Stripes'], ['diag', 'Diagonal'], ['plain', 'Plain']].map(([v, n]) => `<button class="chip" data-act="e-set" data-k="pattern" data-v="${v}" aria-pressed="${el.pattern === v}">${n}</button>`).join('')}${S.stickers.filter(t => t.kind === 'tape').map((t, i) => `<button class="chip" data-act="e-tape" data-id="${esc(t.id)}" aria-pressed="${el.pattern === 'custom' && el.tapeId === t.id}">My washi ${i + 1}</button>`).join('')}</div></div>`
+      + (el.pattern === 'custom' ? '' : col('color', 'Tape') + col('color2', 'Pattern')) + `<div class="field"><label class="label">See-through</label><input type="range" min="30" max="100" data-ef="opacity" value="${Math.round((el.opacity ?? .88) * 100)}"></div>`; break;
+    case 'image': case 'polaroid': case 'postcard': s = `<div class="row field"><button class="btn small" data-act="e-photo">${(el.src ? 'Change ' : 'Choose ') + (el.type === 'postcard' ? 'stamp picture' : 'photo')}</button></div>`; break;
+    case 'ink': s = `<div class="field"><label class="label">Recolour the whole drawing</label><input type="color" data-ef="inkColor" value="${esc((el.strokes[0] || {}).c || '#2A211B')}"></div><p class="hint">Drag the corner to resize; the lines keep their shape.</p>`; break;
+    case 'stamp': s = col('color', 'Ink') + f('time', 'Small text (e.g. 15:30, London)'); break;
+    case 'postit': s = `<div class="field"><span class="label">Colour</span><div class="chips">${['#FFE98A', '#FFC4D6', '#BDE3FF', '#C9F2C7', '#FFD3A8', '#E2D4FF'].map(c => `<button class="chip" data-act="e-set" data-k="color" data-v="${c}" aria-pressed="${el.color === c}" style="background:${c};color:#3a3027">&nbsp;&nbsp;</button>`).join('')}</div></div>`; break;
+    case 'border': s = `<div class="field"><span class="label">Style</span><div class="chips">${[['solid', 'Solid'], ['dashed', 'Dashed'], ['dotted', 'Dotted'], ['double', 'Double']].map(([v, n]) => `<button class="chip" data-act="e-set" data-k="style" data-v="${v}" aria-pressed="${el.style === v}">${n}</button>`).join('')}</div></div>
+      <div class="two"><div class="field"><label class="label">Thickness (mm)</label><input type="range" min="0.2" max="4" step="0.1" data-ef="width" value="${el.width}"></div><div class="field"><label class="label">Rounded corners</label><input type="range" min="0" max="20" step="0.5" data-ef="radius" value="${el.radius}"></div></div>` + col('color', 'Colour'); break;
+  }
+  if (FONTABLE.has(el.type)) s += `<div class="field"><label class="label">Font</label><select data-ef="font"><option value="">Default</option>${FONTS.map(([v, n]) => `<option value="${esc(v)}" ${el.font === v ? 'selected' : ''} style="font-family:${esc(v)}">${n}</option>`).join('')}</select></div>`;
+  if (FILLABLE.has(el.type)) s += fillControls(el);
+  const textual = !['sticker', 'image', 'tape', 'border', 'anim', 'ink'].includes(el.type);
+  return `<div class="sect">${NAMES[el.type]}</div>${s}${textual ? fs : ''}
+    ${AUTO_W.has(el.type) ? '<p class="hint">The box fits the text. Drag the corner dot or change the text size to make it bigger.</p>' : AUTO_H.has(el.type) ? `<div class="field"><label class="label">Width (mm)</label><input type="number" data-ef="w" value="${Math.round(el.w)}"></div><p class="hint">Height follows the content.</p>` : `<div class="two"><div class="field"><label class="label">Width (mm)</label><input type="number" data-ef="w" value="${Math.round(el.w)}"></div><div class="field"><label class="label">Height (mm)</label><input type="number" data-ef="h" value="${Math.round(el.h)}"></div></div>`}
+    <div class="row"><button class="btn small" data-act="el-dup">Duplicate</button><button class="btn small" data-act="el-del">Delete</button></div>`;
+}
+function applyEdit(k, v, input) {
+  const p = curPage(), el = selEl(); if (!el) return;
+  const num = parseFloat(v);
+  switch (k) {
+    case 'fill': case 'header': case 'showYear': case 'bgOn': el[k] = input.checked; break;
+    case 'bgAlpha': el.bgAlpha = num / 100; break;
+    case 'inkColor': el.strokes.forEach(st => st.c = v); break;
+    case 'bgRadius': el.bgRadius = num / 10; break;
+    case 'ym': { const [y, m] = v.split('-').map(Number); if (y && m) { el.year = y; el.month = m - 1; } break; }
+    case 'start': { if (!v) return; const d = parseKey(v); d.setDate(d.getDate() - (d.getDay() + 6) % 7); el.start = dkey(d); break; }
+    case 'rows': case 'cols': { const r = clamp(parseInt(input.form ? 0 : (k === 'rows' ? v : el.rows)) || el.rows, 1, 30), c = clamp(parseInt(k === 'cols' ? v : el.cols) || el.cols, 1, 10); el.rows = r; el.cols = c; el.cells = Array.from({length: r}, (_, i) => Array.from({length: c}, (_, j) => (el.cells[i] || [])[j] || '')); break; }
+    case 'count': { const n = clamp(parseInt(v) || 1, 1, 40); el.items = Array.from({length: n}, (_, i) => el.items[i] || {t: '', done: false}); break; }
+    case 'ocount': { const n = clamp(parseInt(v) || 2, 2, 6); el.options = Array.from({length: n}, (_, i) => el.options[i] ?? 'Option'); if (el.selected >= n) el.selected = -1; break; }
+    case 'srows': { const n = clamp(parseInt(v) || 1, 1, 30); el.rows = Array.from({length: n}, (_, i) => el.rows[i] || {time: '', text: ''}); const need = n * el.fs * 2.3; if (el.h < need) el.h = need; break; }
+    case 'tw': el.tw = num; break;
+    case 'lines': { const n = clamp(parseInt(v) || 1, 1, 30); el.items = Array.from({length: n}, (_, i) => el.items[i] || {name: '', qty: '', unit: ''}); break; }
+    case 'opacity': el.opacity = num / 100; break;
+    case 'fs': case 'width': case 'radius': if (!isNaN(num)) el[k] = num; if (k === 'fs' && $('#fsv')) $('#fsv').textContent = num.toFixed(1); break;
+    case 'w': case 'h': if (num > 2) el[k] = num; break;
+    default: el[k] = v;
+  }
+  savePage(p); renderPage();
+}
+
+// ----- export -----
+async function pageCanvas(scaleTo) {
+  if (!window.html2canvas) throw new Error('The export library did not load. Check your connection and try again.');
+  const pg = $('#pg'); pg.classList.add('exporting'); const was = S.sel; if (was) { S.sel = null; renderPage(); }
+  const node = $('#pg'); node.classList.add('exporting');
+  await document.fonts.ready; await new Promise(r => setTimeout(r, 250));
+  // Blank every placeholder hint on the live page while it is captured (restored in finally).
+  const phs = [...node.querySelectorAll('[data-ph]')].map(e => [e, e.getAttribute('data-ph')]);
+  phs.forEach(([e]) => e.setAttribute('data-ph', ''));
+  try {
+    return await html2canvas(node, {scale: scaleTo / node.offsetWidth, backgroundColor: null, useCORS: true, logging: false,
+      onclone: doc => {
+        // Placeholder hints ("To do", "Write here…", "00:00"…) are for editing only: strip them from the export copy.
+        doc.querySelectorAll('[data-ph]').forEach(e => { e.setAttribute('data-ph', ''); e.querySelectorAll('html2canvaspseudoelement').forEach(x => x.remove()); if (!e.textContent.trim()) e.innerHTML = ''; });
+        doc.querySelectorAll('html2canvaspseudoelement').forEach(x => { if (x.parentElement && x.parentElement.isContentEditable) x.remove(); });
+        doc.querySelectorAll('.noexp,.hdl,.guide,.inkov').forEach(e => e.remove());
+        const st = doc.createElement('style'); st.textContent = '[contenteditable]::before,[contenteditable]::after{content:none!important}.el{outline:none!important}'; doc.head.appendChild(st);
+      }});
+  }
+  finally { phs.forEach(([e, v]) => e.setAttribute('data-ph', v)); node.classList.remove('exporting'); if (was) { S.sel = was; renderPage(); } }
+}
+async function saveFile(filename, data) {
+  if (S.downloads) { try { await S.downloads.save({filename, data}); toast('Saved ' + filename); return; } catch (e) { if (e && e.code === 'declined') return; toast('Could not save: ' + (e && (e.code || e.message))); return; } }
+  toast('Downloads are not available in this view. Open the published page to save files.');
+}
+async function exportPng() { const p = curPage(), c = await pageCanvas(Math.round(p.w / 25.4 * 200)); await saveFile(`${(p.name || 'planner-page').replace(/[^\wÀ-￿ -]+/g, '')}.png`, await toBlob(c)); }
+async function exportPdf() {
+  if (!window.jspdf) throw new Error('The PDF library did not load. Check your connection and try again.');
+  const keep = S.pageId; let pdf = null;
+  for (const p of S.pages) {
+    S.pageId = p.id; S.sel = null; renderStudio($('#app')); await new Promise(r => setTimeout(r, 300));
+    const c = await pageCanvas(Math.round(p.w / 25.4 * 170)), orient = p.w > p.h ? 'l' : 'p';
+    if (!pdf) pdf = new jspdf.jsPDF({orientation: orient, unit: 'mm', format: [p.w, p.h]}); else pdf.addPage([p.w, p.h], orient);
+    pdf.addImage(c.toDataURL('image/jpeg', .92), 'JPEG', 0, 0, p.w, p.h);
+  }
+  S.pageId = keep; render();
+  await saveFile('my-planner.pdf', pdf.output('blob'));
+}
+
+// ----- pictures: several at once, drag and drop, paste -----
+async function addPictures(files, at) {
+  const imgs = [...files].filter(f => f && (/^image\//.test(f.type) || isHeic(f))); if (!imgs.length) return;
+  toast(imgs.length > 1 ? 'Adding pictures…' : 'Adding picture…');
+  let n = 0;
+  for (const f of imgs) {
+    try {
+      const cv = await loadPhoto(f), up = await uploadImage(await toBlob(cv, 'image/jpeg', .88));
+      saveSticker({id: uuid(), kind: 'picture', url: up.url, assetId: up.id, w: cv.width, h: cv.height, createdAt: new Date().toISOString()}).catch(() => {});
+      const ar = cv.height / cv.width, el = addElement('image', {src: up.url, assetId: up.id, w: 70, h: 70 * ar});
+      if (at) { el.x = at.x - el.w / 2 + n * 6; el.y = at.y - el.h / 2 + n * 6; savePage(curPage()); renderPage(); }
+      n++;
+    } catch (err) { toast('Could not add the picture: ' + (err.code || err.message)); }
+  }
+  if (n) toast(n > 1 ? `Added ${n} pictures.` : 'Picture added.');
+}
+document.addEventListener('dragover', e => { if (S.tab === 'planner' && e.dataTransfer && [...e.dataTransfer.types].includes('Files')) e.preventDefault(); });
+document.addEventListener('drop', e => {
+  if (S.tab !== 'planner' || !e.dataTransfer || !e.dataTransfer.files.length) return;
+  e.preventDefault(); const pgEl = $('#pg'); let at = null;
+  if (pgEl && pgEl.contains(e.target)) { const r = pgEl.getBoundingClientRect(); at = {x: (e.clientX - r.left) / kNow, y: (e.clientY - r.top) / kNow}; }
+  addPictures(e.dataTransfer.files, at);
+});
+document.addEventListener('paste', e => {
+  if (S.tab !== 'planner' || (e.target.closest && e.target.closest('[contenteditable],input,textarea'))) return;
+  const files = [...(e.clipboardData ? e.clipboardData.files : [])]; if (files.length) { e.preventDefault(); addPictures(files); }
+});
+
+// ================= dialogs =================
+let sheetResolve = null;
+function openSheet(html) { $('#sheetBody').innerHTML = html; $('#sheet').classList.add('open'); }
+function closeSheet() { $('#sheet').classList.remove('open'); }
+function askConfirm(title, text, yes = 'Delete') { return new Promise(res => { sheetResolve = res; openSheet(`<h3 style="font-size:20px;margin-bottom:8px">${esc(title)}</h3><p>${esc(text)}</p><div class="row" style="justify-content:flex-end"><button class="btn" data-act="ask-no">Cancel</button><button class="btn primary" data-act="ask-yes">${esc(yes)}</button></div>`); }); }
+function finishAsk(v) { closeSheet(); const r = sheetResolve; sheetResolve = null; if (r) r(v); }
+
+// ================= events =================
+let photoFor = null;
+document.addEventListener('click', async e => {
+  const b = e.target.closest('[data-act]'); if (!b || b.disabled) return;
+  const a = b.dataset.act, p = curPage();
+  try {
+    switch (a) {
+      case 'tab': if (S.draw) finishDraw(); S.tab = b.dataset.tab; S.view = 'desk'; render(); break;
+      case 'lang': setLang(b.dataset.l); break;
+      case 'backup': await window.plannerBackup(); break;
+      case 'restore': $('#fRestore').click(); break;
+      case 'close-sheet': closeSheet(); if (S.pendingRender) render(); break;
+      case 'ask-no': finishAsk(false); break;
+      case 'ask-yes': finishAsk(true); break;
+      // stickers tab
+      case 'new-sticker': openCapture(); break;
+      case 'cap-back': S.cap = null; S.view = 'desk'; render(); break;
+      case 'pick-cam': $('#fCam').click(); break;
+      case 'pick-gal': $('#fGal').click(); break;
+      case 'retake': S.cap.src = null; render(); break;
+      case 'cut-mode': S.cap.mode = b.dataset.m; render(); break;
+      case 'brush': S.cap.brush = b.dataset.b; render(); break;
+      case 'save-sticker': b.disabled = true; b.textContent = 'Saving…'; await saveNewSticker(); break;
+      case 'tray': { const id = b.dataset.id; S.traySel = S.traySel.includes(id) ? S.traySel.filter(x => x !== id) : [...S.traySel, id]; render(); break; }
+      case 'to-board': addToBoard(S.traySel); S.traySel = []; render(); break;
+      case 'make-tape': openTapeMaker(); break;
+      case 'tape-save': b.disabled = true; await saveTape(); break;
+      case 'del-sticker': { const n = S.traySel.length; if (!(await askConfirm(`Delete ${n} sticker${n > 1 ? 's' : ''}?`, 'They are removed from your collection and the board. Planner pages that use them will show an empty space.'))) break;
+        for (const id of S.traySel) { const s = stickerById(id); if (s) await deleteSticker(s); }
+        S.board.items = S.board.items.filter(i => !S.traySel.includes(i.stickerId)); saveBoard(); S.traySel = []; render(); break; }
+      case 'del-tape': { if (!(await askConfirm('Delete this washi tape?', 'Pages that use it will show an empty strip.'))) break; const t = stickerById(b.dataset.id); if (t) await deleteSticker(t); render(); break; }
+      case 'b-rot': case 'b-size': { const it = S.board.items.find(i => i.id === S.boardSel); if (!it) break; if (a === 'b-rot') it.rotation += +b.dataset.d * Math.PI / 180; else it.scale = clamp(it.scale * (+b.dataset.d > 0 ? 1.15 : .87), .05, 1); saveBoard(); render(); break; }
+      case 'b-remove': S.board.items = S.board.items.filter(i => i.id !== S.boardSel); S.boardSel = null; saveBoard(); render(); break;
+      case 'b-photo': photoFor = 'board'; $('#fImg').click(); break;
+      case 'b-photo-remove': { const old = S.board.bgId; S.board.bgUrl = null; S.board.bgId = null; saveBoard(); render(); if (old && S.mode === 'live') S.assets.delete(old).catch(() => {}); break; }
+      case 'b-save': b.disabled = true; await saveFile('sticker-board.png', await boardPng()); b.disabled = false; break;
+      // planner
+      case 'ptab': S.ptab = b.dataset.t; renderPanel(); break;
+      case 'zoom': S.zoom = clamp(Math.round((S.zoom + (+b.dataset.d) * .25) * 100) / 100, .5, 3); $('#zv').textContent = Math.round(S.zoom * 100) + '%'; renderPage(); break;
+      case 'goto-page': if (S.draw) finishDraw(); S.pageId = b.dataset.id; S.sel = null; render(); break;
+      case 'new-page': { const np = newPage(Math.max(0, ...S.pages.map(q => q.order || 0)) + 1); Object.assign(np, {size: p.size, w: p.w, h: p.h, bg: p.bg, style: p.style, spacing: p.spacing, ink: p.ink}); S.pages.push(np); S.pageId = np.id; S.sel = null; S.ptab = 'page'; savePage(np, true); render(); break; }
+      case 'dup-page': { const np = {...structuredClone(p), id: uuid(), order: (p.order || 0) + .5, name: p.name ? p.name + ' copy' : ''}; np.elements.forEach(x => x.id = uuid()); S.pages.splice(S.pages.indexOf(p) + 1, 0, np); S.pageId = np.id; savePage(np, true); render(); toast('Page duplicated.'); break; }
+      case 'del-page': { if (S.pages.length < 2 || !(await askConfirm('Delete this page?', 'Everything on it is removed.'))) break; const i = S.pages.indexOf(p); await deletePage(p); S.pageId = (S.pages[i] || S.pages[i - 1]).id; S.sel = null; render(); break; }
+      case 'export-png': b.disabled = true; b.textContent = 'Saving…'; try { await exportPng(); } finally { b.disabled = false; b.textContent = 'Save PNG'; } break;
+      case 'export-pdf': b.disabled = true; b.textContent = 'Making PDF…'; try { await exportPdf(); } finally { const bb = document.querySelector('[data-act=export-pdf]'); if (bb) { bb.disabled = false; bb.textContent = 'Save PDF'; } } break;
+      case 'p-size': if (b.dataset.s !== 'custom') { const [w, h] = SIZES[b.dataset.s], land = p.w > p.h; p.w = land ? h : w; p.h = land ? w : h; p.size = b.dataset.s; } else p.size = 'custom'; savePage(p); renderPanel(); renderPage(); break;
+      case 'p-rotate': [p.w, p.h] = [p.h, p.w]; savePage(p); renderPanel(); renderPage(); break;
+      case 'p-style': p.style = b.dataset.s; savePage(p); renderPanel(); renderPage(); break;
+      case 'p-layout': p.layout = b.dataset.l; savePage(p); renderPanel(); renderPage(); break;
+      case 'add': { const t = b.dataset.t;
+        if (t === 'image') { photoFor = 'new-image'; $('#fImg').click(); break; }
+        if (t === 'calBold' && b.dataset.weight) { addElement('calBold', {weight: +b.dataset.weight}); break; }
+        if (t === 'tape') { addElement('tape', b.dataset.pat === 'custom' ? {pattern: 'custom', tapeId: b.dataset.tape, h: 14} : {pattern: b.dataset.pat}); break; }
+        addElement(t); break; }
+      case 'add-pictures': $('#fPics').click(); break;
+      case 'add-picture': { const s = stickerById(b.dataset.id); if (s) addElement('image', {src: s.url, assetId: s.assetId, w: 70, h: 70 * (s.h / s.w || .75)}); break; }
+      case 'add-sticker': { const s = stickerById(b.dataset.id); if (!s) break; const ar = s.h / s.w; addElement('sticker', {stickerId: s.id, w: 40, h: 40 * ar}); break; }
+      case 'el-del': { p.elements = p.elements.filter(x => x.id !== S.sel); S.sel = null; savePage(p); render(); break; }
+      case 'el-dup': { const el = selEl(); if (!el) break; const c = {...structuredClone(el), id: uuid(), x: el.x + 5, y: el.y + 5, z: Math.max(...p.elements.map(x => x.z)) + 1}; p.elements.push(c); S.sel = c.id; savePage(p); render(); break; }
+      case 'el-front': { const el = selEl(); el.z = Math.max(...p.elements.map(x => x.z)) + 1; savePage(p); renderPage(); break; }
+      case 'el-back': { const el = selEl(); el.z = Math.min(...p.elements.map(x => x.z)) - 1; savePage(p); renderPage(); break; }
+      case 'el-straight': { const el = selEl(); el.rot = 0; savePage(p); renderPage(); break; }
+      case 'e-set': { const el = selEl(); el[b.dataset.k] = b.dataset.v; savePage(p); renderPage(); renderPanel(); break; }
+      case 'dr-start': if (S.tab !== 'planner') { S.tab = 'planner'; render(); } startDraw(); break;
+      case 'dr-tool': S.draw.tool = b.dataset.t; renderSelTools(); break;
+      case 'dr-colour': S.draw.color = b.dataset.c; if (S.draw.tool === 'eraser') S.draw.tool = 'pen'; renderSelTools(); break;
+      case 'dr-undo': S.draw.strokes.pop(); drawOverlay(); renderSelTools(); break;
+      case 'dr-done': finishDraw(); break;
+      case 'an-tool': S.anim.tool = b.dataset.t; renderAnim($('#app')); break;
+      case 'an-colour': S.anim.color = b.dataset.c; S.anim.tool = 'pen'; renderAnim($('#app')); break;
+      case 'an-bg': S.anim.bg = b.dataset.c; renderAnim($('#app')); break;
+      case 'an-motion': S.anim.motion = b.dataset.m; renderAnim($('#app')); break;
+      case 'an-undo': S.anim.strokes.pop(); renderAnim($('#app')); break;
+      case 'an-clear': if (await askConfirm('Clear the drawing?', 'This removes everything you have drawn on the canvas.', 'Clear')) { S.anim.strokes = []; renderAnim($('#app')); } break;
+      case 'an-new': S.anim = {...S.anim, strokes: [], editingId: null}; renderAnim($('#app')); break;
+      case 'an-save': b.disabled = true; b.textContent = 'Saving…'; await saveAnimation(); toast('Animation saved.'); renderAnim($('#app')); break;
+      case 'an-gif': b.disabled = true; await saveFile('my-animation.gif', animGif(S.anim, 480)); b.disabled = false; break;
+      case 'an-place': b.disabled = true; placeAnim(await saveAnimation()); break;
+      case 'an-place-saved': { const d = S.anims.find(x => x.id === b.dataset.id); if (d) { if (S.tab === 'planner') { addElement('anim', {src: d.gifUrl, animId: d.id}); } else placeAnim(d); } break; }
+      case 'an-edit': { const d = S.anims.find(x => x.id === b.dataset.id); if (d) { S.anim = {...S.anim, strokes: structuredClone(d.strokes), motion: d.motion, step: d.step, frames: d.frames, fps: d.fps, bg: d.bg || '', editingId: d.id}; renderAnim($('#app')); window.scrollTo(0, 0); } break; }
+      case 'an-del': { const d = S.anims.find(x => x.id === b.dataset.id); if (d && await askConfirm('Delete this animation?', 'Planner pages that use it will show an empty space.')) { await deleteAnimDoc(d); if (S.anim.editingId === d.id) S.anim.editingId = null; renderAnim($('#app')); } break; }
+      case 'e-num': { const el = selEl(); el[b.dataset.k] = +b.dataset.v; savePage(p); renderPage(); renderPanel(); break; }
+      case 'e-bool': { const el = selEl(); el[b.dataset.k] = b.dataset.v === '1'; savePage(p); renderPage(); renderPanel(); break; }
+      case 'e-tape': { const el = selEl(); el.pattern = 'custom'; el.tapeId = b.dataset.id; savePage(p); renderPage(); renderPanel(); break; }
+      case 'e-photo': photoFor = 'el'; $('#fImg').click(); break;
+    }
+  } catch (err) { toast(err && (err.code === 'quota_exceeded' ? 'Your storage is full: delete some images first.' : err.message || err.code) || 'Something went wrong.'); }
+});
+document.addEventListener('input', e => {
+  const t = e.target;
+  if (t.dataset.df && S.draw) { if (t.dataset.df === 'color') { S.draw.color = t.value; if (S.draw.tool === 'eraser') S.draw.tool = 'pen'; } else S.draw.size = +t.value; return; }
+  if (t.dataset.af) {
+    const a = S.anim, k = t.dataset.af;
+    if (k === 'color') { a.color = t.value; a.tool = 'pen'; return; }
+    a[k] = +t.value; const lab = {size: 'szv', step: 'stv', frames: 'frv', fps: 'fpv'}[k]; if (lab && $('#' + lab)) $('#' + lab).textContent = t.value;
+    if (k !== 'size') refreshAnim();
+    return;
+  }
+  if (t.dataset.bf) { S.board.bg = t.value; $('#board').style.backgroundColor = t.value; saveBoard(); return; }
+  if (t.dataset.tf) { const s = S.tape; s[t.dataset.tf] = t.type === 'checkbox' ? t.checked : t.type === 'range' ? +t.value / 100 : t.value; drawTapePreview(); return; }
+  if (t.dataset.pf) {
+    const p = curPage(), k = t.dataset.pf;
+    if (k === 'w' || k === 'h') { const v = parseFloat(t.value); if (v >= 50 && v <= 600) { p[k] = v; p.size = 'custom'; } else return; }
+    else if (k === 'spacing') { p.spacing = +t.value; $('#spv').textContent = p.spacing + ' mm'; }
+    else p[k] = t.value;
+    savePage(p); renderPage(); if (k === 'name') document.querySelectorAll('[data-act=goto-page]').forEach(c => { if (c.dataset.id === p.id) c.textContent = p.name || pageLabel(S.pages.indexOf(p) + 1); });
+    return;
+  }
+  if (t.dataset.ef && t.type !== 'checkbox' && t.type !== 'date' && t.type !== 'month') applyEdit(t.dataset.ef, t.value, t);
+});
+document.addEventListener('change', e => {
+  const t = e.target;
+  if (t.dataset.ef && (t.type === 'checkbox' || t.type === 'date' || t.type === 'month' || t.tagName === 'SELECT')) { applyEdit(t.dataset.ef, t.value, t); if (t.type === 'checkbox') renderPanel(); }
+});
+$('#fCam').addEventListener('change', e => { onPhoto(e.target.files[0]); e.target.value = ''; });
+$('#fGal').addEventListener('change', e => { onPhoto(e.target.files[0]); e.target.value = ''; });
+$('#fRestore').addEventListener('change', async e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; if (!(await askConfirm(tr('Restore backup'), tr('Restore this backup? It adds the saved stickers, pages and animations to this browser.'), tr('Restore backup')))) return; try { await window.plannerRestore(f); } catch (err) { toast(err.message || 'Could not read that file.'); } });
+$('#fPics').addEventListener('change', e => { const f = [...e.target.files]; e.target.value = ''; addPictures(f); });
+$('#fImg').addEventListener('change', async e => {
+  const file = e.target.files[0]; e.target.value = ''; if (!file) return;
+  try {
+    const cv = await loadPhoto(file), up = await uploadImage(await toBlob(cv, 'image/jpeg', .88));
+    if (photoFor === 'board') { const old = S.board.bgId; S.board.bgUrl = up.url; S.board.bgId = up.id; saveBoard(); render(); if (old && S.mode === 'live') S.assets.delete(old).catch(() => {}); return; }
+    if (photoFor === 'new-image') { const ar = cv.height / cv.width; addElement('image', {src: up.url, assetId: up.id, w: 70, h: 70 * ar}); }
+    else { const el = selEl(); if (el) { el.src = up.url; el.assetId = up.id; savePage(curPage()); renderPage(); renderPanel(); } }
+  } catch (err) { toast('Could not add the picture: ' + (err.code || err.message)); }
+});
+$('#sheet').addEventListener('click', e => { if (e.target.id === 'sheet') { if (sheetResolve) finishAsk(false); else closeSheet(); } });
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && $('#sheet').classList.contains('open')) { if (sheetResolve) finishAsk(false); else closeSheet(); }
+  if ((e.key === 'Delete' || e.key === 'Backspace') && S.tab === 'planner' && S.sel && !(document.activeElement && (document.activeElement.isContentEditable || /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)))) { const p = curPage(); p.elements = p.elements.filter(x => x.id !== S.sel); S.sel = null; savePage(p); render(); e.preventDefault(); }
+});
+window.addEventListener('resize', () => { clearTimeout(window._rt); window._rt = setTimeout(() => { if (S.tab === 'planner' && !S.dragging) { const a = document.activeElement; if (!(a && a.isContentEditable)) renderPage(); } }, 200); });
+
+initStore();
+}
+</script>
+</body>
+</html>
